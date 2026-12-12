@@ -1,16 +1,3 @@
-#GWT cache
-gwt-unitCache/
-war/circuitjs1/
-war/circuitjs1/circuits/
-war/e-*.html
-war/WEB-INF/
-
-# GWT command line tools
-codeserver.log
-webserver.log
-build.xml
-circuitjs1.tar.gz
-
 # Editor configurations
 .vscode
 
@@ -58,9 +45,10 @@ Network Trash Folder
 Temporary Items
 .apdisk
 
-# Gradle build output
+# Build output
 /build
 /site
+*.tgz
 
 # Other stuff
 /circuits
@@ -68,10 +56,6 @@ Temporary Items
 /offline
 /spice
 /tmp
-/.gradle
-*.tgz
-
-/.apt_generated/
 
 # ts/ app
 /ts/todo
@@ -82,3 +66,4 @@ Temporary Items
 
 # Local screenshots taken while working on the UI
 /artifacts/
+/.screenshots/
