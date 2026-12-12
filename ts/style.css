@@ -1,16 +1,52 @@
 /* Ported from circuitjs.html inline <style> and war/circuitjs1/style.css */
 
+:root {
+    /* one dark palette for the whole shell: the circuit canvas under it is black, so the
+       chrome sits in the same range instead of flashing light panels around it */
+    color-scheme: dark;
+    --accent: #4d8dff;
+    --accent-strong: #82b1ff;
+    --accent-soft: #1b2a44;
+    --text: #e6ebf2;
+    --text-muted: #9aa6b6;
+    --text-faint: #7f8b9c;
+    --text-disabled: #55606f;
+    --icon: #c2cbd8;
+    --border: #2b3441;
+    --border-strong: #3a4552;
+    --border-hover: #4b5768;
+    --panel: #10151b;
+    --surface: #1a2129;
+    --surface-raised: #232c36;
+    --hover: #2c3743;
+    --chip: #38445a;
+    --radius: 0;
+    /* controls are square; only panels and dialogs keep a radius */
+    --radius-control: 0;
+    /* flat: surfaces are told apart by a hairline border, never by a drop shadow */
+    --shadow-popup: none;
+}
+
 html, body {
     margin: 0;
     padding: 0;
+    background: var(--panel);
     width: 100%;
     height: 100%;
     overflow: hidden;
+    /* a phone's URL bar comes and goes: dvh follows it, 100% does not */
+    height: 100dvh;
+    overscroll-behavior: none;
+    /* rotating a phone must not make iOS inflate the text of the whole app */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 
-body, table td, select, button {
-    font-family: Arial Unicode MS, Arial, sans-serif;
-    font-size: small;
+body, table td, select, button, input, textarea {
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC",
+                 "Hiragino Sans GB", "Noto Sans CJK SC", Arial, sans-serif;
+    font-size: 13px;
+    color: var(--text);
 }
 
 /* ---- Utility classes (from circuitjs.html) ---- */
@@ -46,33 +82,167 @@ body, table td, select, button {
 
 /* ---- Buttons (from circuitjs.html) ---- */
 
+/* every button is square, including the ones element code creates with no class of its
+   own.  The round parts dial keeps its circles: a class selector outranks this one. */
+button {
+    border-radius: var(--radius-control);
+}
+
+/* flat controls: a solid fill, one hairline border, no gradient and no shadow */
 .topButton {
-    margin-top: 5px;
-    margin-bottom: 5px;
-    margin-left: 5px;
-    padding: 5px 7px;
+    margin: 0;
+    padding: 7px 9px;
     text-decoration: none;
     cursor: pointer;
-    font-size: small;
-    background-color: #e7e7e7;
-    border: 1px solid #bbb;
-    border-bottom: 1px solid #a0a0a0;
-    border-radius: 3px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-control);
+    transition: background-color .12s ease, border-color .12s ease;
+}
+
+.topButton:hover {
+    background: var(--hover);
+    border-color: var(--border-hover);
+}
+
+.topButton:active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
 }
 
 .topButton-red {
-    margin-top: 5px;
-    margin-bottom: 5px;
-    margin-left: 5px;
-    padding: 5px 7px;
+    margin: 0;
+    padding: 7px 9px;
     text-decoration: none;
     color: #ffffff;
     cursor: pointer;
-    font-size: small;
-    background-color: #ff0000;
-    border: 1px solid #bbb;
-    border-bottom: 1px solid #a0a0a0;
-    border-radius: 3px;
+    font-size: 13px;
+    font-weight: 700;
+    background: #dc2626;
+    border: 1px solid #dc2626;
+    border-radius: var(--radius-control);
+    transition: background-color .12s ease, border-color .12s ease;
+}
+
+.topButton-red:hover {
+    background: #ef4444;
+    border-color: #ef4444;
+}
+
+.topButton-red:active {
+    background: #b91c1c;
+    border-color: #b91c1c;
+}
+
+button:focus-visible,
+.topButton:focus-visible,
+.topButton-red:focus-visible,
+.chbut:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* element code drops its own buttons straight into the sidebar (audio playback, the test
+   panel): they are not part of the button row, so they carry their own spacing */
+.verticalPanel > .topButton,
+.verticalPanel .topSpace > .topButton {
+    margin: 6px 0 0;
+}
+
+/* ---- Toolbar ---- */
+
+.mainToolbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 8px;
+    /* keep the first and last icons clear of the notch / rounded corners */
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+}
+
+.tbIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin-right: 2px;
+    padding: 0;
+    font-size: 24px;
+    color: var(--icon);
+    border-radius: var(--radius-control);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color .1s ease, color .1s ease;
+    touch-action: none;
+}
+
+.tbIcon svg {
+    display: block;
+}
+
+.tbIcon:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.tbIcon.tbActive {
+    background: var(--accent);
+    color: #ffffff;
+}
+
+/* active SVG icons draw black leads; force them white for contrast */
+.tbIcon.tbActive svg * {
+    stroke: #ffffff;
+    fill: #ffffff;
+}
+
+.tbSeparator {
+    flex-shrink: 0;
+    width: 1px;
+    height: 22px;
+    margin: 0 7px;
+    background: var(--border);
+}
+
+.tbModeLabel {
+    margin-left: auto;
+    padding: 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent-strong);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* variant popup opened by hovering a toolbar button */
+.palette-container {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-popup);
+    padding: 6px;
+    gap: 2px;
+}
+
+.tbVariant {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    border-radius: var(--radius-control);
+    color: var(--text);
+    cursor: pointer;
+    transition: background-color .1s ease, color .1s ease;
+}
+
+.tbVariant:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
 }
 
 /* expand/collapse button used in scope/subcircuit panels */
@@ -87,7 +257,7 @@ body, table td, select, button {
     height: 15px;
     padding: 0 0 1px 0;
     margin-bottom: 1px;
-    background: gray;
+    background: #4a5563;
     color: white;
 }
 
@@ -104,8 +274,9 @@ body, table td, select, button {
 
 /* Inner bar fills the wrapper absolutely, matching Java's gwt-MenuBar-horizontal */
 .gwt-MenuBar-horizontal {
-    background: #e3e8f3 url(images/hborder.png) repeat-x 0px -2003px;
-    border: 1px solid #e0e0e0;
+    background: var(--surface);
+    border: none;
+    border-bottom: 1px solid var(--border);
 }
 
 .gwt-MenuBar-horizontal table {
@@ -115,18 +286,21 @@ body, table td, select, button {
 /* Each top-level menu entry */
 td.gwt-MenuItem {
     position: relative;
-    padding: 5px 10px;
-    vertical-align: bottom;
-    color: #000;
-    font-weight: bold;
+    padding: 5px 12px;
+    vertical-align: middle;
+    color: var(--text);
+    font-weight: 600;
     cursor: default;
     white-space: nowrap;
-    font-size: 12px !important;
-    font-family: Arial Unicode MS, Arial, sans-serif;
+    font-size: 13px !important;
+    font-family: inherit;
+    border-radius: var(--radius-control);
+    transition: color .12s ease, background-color .12s ease;
 }
 
 td.gwt-MenuItem.open {
-    background: #c8d8f8;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
 }
 
 /* Real :hover only, scoped to devices that have genuine hover (a mouse) -- on touch,
@@ -135,7 +309,8 @@ td.gwt-MenuItem.open {
    indefinitely. Touch relies solely on the .open class, toggled explicitly in Menus.ts. */
 @media (hover: hover) {
     td.gwt-MenuItem:hover {
-        background: #c8d8f8;
+        background: var(--accent-soft);
+        color: var(--accent-strong);
     }
 }
 
@@ -143,16 +318,17 @@ td.gwt-MenuItem.open {
 .menuDropdown {
     display: none;
     position: absolute;
-    top: 100%;
+    top: calc(100% - 2px);
     left: 0;
     z-index: 100;
-    background: #f8f8f8;
-    border: 1px solid #bbb;
-    box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
-    min-width: 180px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-popup);
+    min-width: 210px;
     list-style: none;
     margin: 0;
-    padding: 2px 0;
+    padding: 5px;
 }
 
 td.gwt-MenuItem.open > .menuDropdown {
@@ -160,15 +336,34 @@ td.gwt-MenuItem.open > .menuDropdown {
 }
 
 /* Submenu: positioned to the right of its parent item */
+/* the parent panel is drawn with 5px of padding and a 1px border, so a child anchored at
+   100% starts inside that frame and covers it.  Step out by exactly that much. */
 .menuDropdown .menuDropdown,
 .elmContextMenu .menuDropdown {
-    top: 0;
-    left: 100%;
+    top: -6px;
+    left: calc(100% + 8px);
+    /* a long submenu (Digital Chips has dozens of entries) used to run past the bottom of
+       the window, where its last items could not be reached at all */
+    max-height: min(70vh, 560px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 /* Items that trigger a submenu need relative positioning so the child ul anchors to them */
 .hasSubmenu {
     position: relative;
+}
+
+/* The gap between the two columns is dead space: the pointer crosses it on its way to the
+   submenu, the parent loses :hover and the submenu would close under the cursor.  This strip
+   fills the gap for hit-testing only, so the columns stay visibly apart. */
+.hasSubmenu::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 100%;
+    width: 8px;
+    height: 100%;
 }
 
 /* Show submenu when explicitly opened via JS (touch, and also used on desktop; see
@@ -178,7 +373,8 @@ td.gwt-MenuItem.open > .menuDropdown {
 }
 
 .hasSubmenu.open {
-    background: #c8d8f8;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
 }
 
 /* disabled items (e.g. "Add to Existing Scope") never open their submenu */
@@ -193,7 +389,8 @@ td.gwt-MenuItem.open > .menuDropdown {
 
     /* Keep submenu open when the mouse moves from the arrow into the submenu */
     .hasSubmenu:hover {
-        background: #c8d8f8;
+        background: var(--accent-soft);
+        color: var(--accent-strong);
     }
 }
 
@@ -206,19 +403,22 @@ td.gwt-MenuItem.open > .menuDropdown {
 .menuItem {
     display: flex;
     align-items: center;
-    padding: 3px 6px;
+    padding: 6px 10px;
+    border-radius: var(--radius-control);
     cursor: pointer;
-    font-size: small;
+    font-size: 13px;
     white-space: nowrap;
+    transition: background-color .1s ease, color .1s ease;
 }
 
 .menuItem:hover {
-    background: #c8d8f8;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
 }
 
 .menuItem.menuItemDisabled,
 .menuItem.menuItemDisabled:hover {
-    color: #aaa;
+    color: var(--text-disabled);
     background: none;
     cursor: default;
 }
@@ -226,24 +426,25 @@ td.gwt-MenuItem.open > .menuDropdown {
 /* Horizontal divider between menu groups */
 .menuSeparator {
     height: 1px;
-    background: #ccc;
-    margin: 3px 0;
+    background: var(--border);
+    margin: 5px 8px;
 }
 
 /* Check-mark column — always rendered, visibility toggled */
 .checkMark {
     display: inline-block;
-    width: 14px;
+    width: 16px;
     text-align: center;
-    font-size: 11px;
+    font-size: 12px;
     flex-shrink: 0;
+    color: var(--accent);
 }
 
 /* Keyboard shortcut hint shown on the right side of an item */
 .shortcutHint {
     margin-left: auto;
     padding-left: 20px;
-    color: #666;
+    color: var(--text-faint);
     font-size: 11px;
 }
 
@@ -252,14 +453,16 @@ td.gwt-MenuItem.open > .menuDropdown {
     margin-left: auto;
     padding-left: 8px;
     font-size: 10px;
+    color: var(--text-faint);
 }
 
 /* Sub-heading row (non-clickable category label inside a menu) */
 .menuSubhead {
-    padding: 2px 6px;
-    color: #555;
+    padding: 4px 8px 2px;
+    color: var(--text-faint);
     font-size: 11px;
-    font-weight: bold;
+    font-weight: 700;
+    letter-spacing: .04em;
     cursor: default;
 }
 
@@ -267,13 +470,14 @@ td.gwt-MenuItem.open > .menuDropdown {
 .elmContextMenu {
     position: absolute;
     z-index: 200;
-    background: #f8f8f8;
-    border: 1px solid #bbb;
-    box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-popup);
     list-style: none;
     margin: 0;
-    padding: 2px 0;
-    min-width: 160px;
+    padding: 5px;
+    min-width: 180px;
 }
 
 /* Scroll-to-adjust popup shown when the mouse wheel is scrolled over a resistor/
@@ -281,9 +485,8 @@ td.gwt-MenuItem.open > .menuDropdown {
 .scrollValuePopup {
     position: fixed;
     z-index: 200;
-    background: #f8f8f8;
-    border: 1px solid #bbb;
-    box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
     padding: 4px 8px;
     text-align: center;
     font-size: small;
@@ -298,8 +501,8 @@ td.gwt-MenuItem.open > .menuDropdown {
 .scrollValuePopup-label.selected {
     font-size: 1.3em;
     font-weight: 700;
-    border-top: 1px solid black;
-    border-bottom: 1px solid black;
+    border-top: 1px solid var(--text-muted);
+    border-bottom: 1px solid var(--text-muted);
 }
 
 .scrollValuePopup-label.off1 {
@@ -316,6 +519,58 @@ td.gwt-MenuItem.open > .menuDropdown {
 .verticalPanel {
     overflow-y: auto;
     flex-shrink: 0;
+    background: var(--panel);
+    box-shadow: inset 1px 0 0 var(--border);
+    box-sizing: border-box;
+}
+
+/* section headings in the sidebar (Simulation Speed, Current Circuit, ...) */
+.verticalPanel .topSpace {
+    margin-top: 12px;
+    margin-bottom: 2px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .01em;
+}
+
+.verticalPanel label {
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.verticalPanel::-webkit-scrollbar {
+    width: 8px;
+}
+
+.verticalPanel::-webkit-scrollbar-thumb {
+    background: #3b4653;
+    border-radius: 0;
+}
+
+.verticalPanel::-webkit-scrollbar-thumb:hover {
+    background: #55616f;
+}
+
+.verticalPanel::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.canvasWrapper {
+    background: #000;
+    /* keep the browser from turning a component drag into a page pan or pinch */
+    touch-action: none;
+}
+
+.canvasWrapper canvas {
+    touch-action: none;
+    /* don't wait 300ms for a possible double-tap zoom */
+    -webkit-tap-highlight-color: transparent;
+    /* a long press on the canvas is the component menu, not the browser's callout */
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
 /* iFrame inside sidebar (component info panel) */
@@ -331,42 +586,54 @@ td.gwt-MenuItem.open > .menuDropdown {
     display: none;
 }
 
-@media only screen and (max-width: 600px) {
+/* The compact layout applies to narrow screens and to any touch screen that is too
+   short for the desktop layout — a phone held sideways is wider than 600px but has
+   only ~400px of height, and it needs the hamburger just as much. */
+@media only screen and (max-width: 600px), (pointer: coarse) and (max-height: 520px) {
     /* sidebar toggle tab — floats over the right edge of the canvas */
     .triggerLabel {
         display: initial;
-        border-radius: 10px 0 0 10px;
-        background: white;
-        width: 20px;
-        height: 50px;
+        border-radius: 0;
+        background: var(--surface);
+        /* wide enough for a fingertip — the old 20px tab was a miss-and-miss-again target */
+        width: 28px;
+        height: 64px;
         position: absolute;
         top: 50px;
         right: 0;
         z-index: 1;
         transition: right 1s;
+        /* the tab is a label, so it needs to look tappable */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-left: 1px solid var(--border-strong);
     }
     .triggerLabel::before {
         content: "‖";
-        font-size: 32px;
-        padding-left: 3px;
-        position: absolute;
-        padding-top: 5px;
+        font-size: 30px;
+        position: static;
+        padding: 0;
     }
 
-    /* top-menu hamburger icon */
+    /* top-menu hamburger icon — a full-height strip at the right end of the menu bar,
+       which is the easiest place to hit with a thumb */
     .toptriggerlabel {
-        z-index: 1;
-        top: 5px;
-        right: 5px;
-        width: 20px;
-        height: 20px;
+        z-index: 2;
+        top: 0;
+        right: 0;
+        width: 40px;
+        height: 30px;
         position: absolute;
-        display: block;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
     }
     .toptriggerlabel::before {
         content: "☰";
-        font-size: 16px;
-        padding-left: 2px;
+        font-size: 20px;
+        padding: 0;
         pointer-events: none;
     }
 
@@ -388,9 +655,10 @@ td.gwt-MenuItem.open > .menuDropdown {
         position: fixed;
         width: 100%;
         text-align: center;
-        top: 30px;
+        /* the window may have a notch above it, so start below the safe area */
+        top: calc(30px + var(--safe-top, 0px));
         left: 0;
-        background: white;
+        background: var(--surface);
         z-index: 3;
     }
     .toptrigger:checked ~ div > .gwt-MenuBar-horizontal > table {
@@ -408,11 +676,13 @@ td.gwt-MenuItem.open > .menuDropdown {
     /* dropdowns fill the width of the screen below the hamburger */
     td.gwt-MenuItem > .menuDropdown {
         position: fixed;
-        top: 30px;
+        top: calc(30px + var(--safe-top, 0px));
         left: 0;
         width: 100%;
         max-height: 300px;
+        max-height: min(300px, 60dvh);
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
         box-sizing: border-box;
         z-index: 4;
         text-align: left;
@@ -428,25 +698,39 @@ td.gwt-MenuItem.open > .menuDropdown {
         flex-basis: 100%;
         box-shadow: none;
         border: none;
-        border-top: 1px solid #ccc;
-        background: #eef;
+        border-top: 1px solid var(--border);
+        background: var(--accent-soft);
     }
 
-    /* when sidebar trigger is checked, slide the tab left */
+    /* when sidebar trigger is checked, slide the tab left.  The width mirrors
+       sidebarWidthFor() in Viewport.ts: a fifth of the window, clamped to 128..166px,
+       so a tablet gets the same panel width the layout code assumes. */
     .trigger:checked + .triggerLabel {
-        right: 128px;
+        right: clamp(128px, 20vw, 166px);
     }
 
     /* sidebar panel: collapsed by default, expands on trigger:checked */
     .verticalPanel {
         width: 0 !important;
-        background: white;
+        /* the gutter would survive a zero width (a border box cannot be narrower than its
+           padding) and the closed drawer would eat a strip of the canvas */
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        border-left: none;
+        background: var(--surface);
         z-index: 1;
         transition: width 1s;
         overflow: hidden;
     }
     .trigger:checked ~ .verticalPanel {
-        width: 128px !important;
+        width: clamp(128px, 20vw, 166px) !important;
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+        border-left: 1px solid var(--border-strong);
+        overflow-x: hidden;
+        overflow-y: auto;
+        /* sliding the panel must not also scroll the page behind it */
+        overscroll-behavior: contain;
     }
 
     /* canvas takes full width on mobile */
@@ -466,9 +750,9 @@ td.gwt-MenuItem.open > .menuDropdown {
     padding: 2px 6px;
     font-size: small;
     cursor: pointer;
-    border: 1px solid #aaa;
-    background: #e7e7e7;
-    border-radius: 3px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-raised);
+    border-radius: var(--radius-control);
 }
 
 .chbut-black { color: #000; }
@@ -492,10 +776,9 @@ td.gwt-MenuItem.open > .menuDropdown {
 
 .command-palette {
     position: fixed;
-    background: #fff;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
     z-index: 10000;
 }
 
@@ -503,7 +786,7 @@ td.gwt-MenuItem.open > .menuDropdown {
     width: 100%;
     box-sizing: border-box;
     border: none;
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: 1px solid var(--border);
     padding: 12px 14px;
     font-size: 14px;
     outline: none;
@@ -518,7 +801,7 @@ td.gwt-MenuItem.open > .menuDropdown {
     padding: 6px 14px 4px;
     font-size: 11px;
     font-weight: 600;
-    color: #888;
+    color: var(--text-faint);
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }
@@ -530,11 +813,11 @@ td.gwt-MenuItem.open > .menuDropdown {
     padding: 8px 14px;
     cursor: pointer;
     font-size: 13px;
-    color: #333;
+    color: var(--text);
 }
 
 .command-palette-item-selected {
-    background: #007bff;
+    background: var(--accent);
     color: #fff;
 }
 
@@ -555,7 +838,7 @@ td.gwt-MenuItem.open > .menuDropdown {
 
 .command-palette-item-hint {
     font-size: 11px;
-    color: #999;
+    color: var(--text-faint);
     margin-left: 8px;
     white-space: nowrap;
 }
@@ -587,11 +870,10 @@ td.gwt-MenuItem.open > .menuDropdown {
     bottom: 40px;
     transform: translateX(-50%);
     max-width: 80%;
-    background: #333;
-    color: #fff;
+    background: var(--surface-raised);
+    color: var(--text);
     padding: 10px 16px;
-    border-radius: 6px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    border-radius: var(--radius);
     z-index: 10001;
     opacity: 1;
     transition: opacity 0.5s;
@@ -619,22 +901,23 @@ td.gwt-MenuItem.open > .menuDropdown {
     height: 22px;
     box-sizing: border-box;
     padding: 0 9px;
-    border: 1px solid #b9c3d6;
-    border-radius: 11px;
-    background: #fff;
-    color: #000;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-control);
+    background: var(--surface-raised);
+    color: var(--text);
     font-size: 12px;
     font-family: inherit;
 }
 
 .componentSearchInput::placeholder {
-    color: #8a93a5;
+    color: var(--text-faint);
 }
 
 .componentSearchInput:focus {
     outline: none;
-    border-color: #5b8def;
-    box-shadow: 0 0 0 2px rgba(91, 141, 239, 0.25);
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
 }
 
 .componentSearchList {
@@ -644,10 +927,9 @@ td.gwt-MenuItem.open > .menuDropdown {
     width: 300px;
     max-height: 320px;
     overflow-y: auto;
-    background: #fff;
-    border: 1px solid #b9c3d6;
-    border-radius: 4px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
     z-index: 10000;
     font-size: 12px;
 }
@@ -659,12 +941,12 @@ td.gwt-MenuItem.open > .menuDropdown {
     gap: 8px;
     padding: 5px 10px;
     cursor: pointer;
-    color: #000;
+    color: var(--text);
     white-space: nowrap;
 }
 
 .componentSearchItemSelected {
-    background: #007bff;
+    background: var(--accent);
     color: #fff;
 }
 
@@ -673,7 +955,7 @@ td.gwt-MenuItem.open > .menuDropdown {
 }
 
 .componentSearchHint {
-    color: #777;
+    color: var(--text-faint);
     font-size: 11px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -685,19 +967,99 @@ td.gwt-MenuItem.open > .menuDropdown {
 
 .componentSearchEmpty {
     padding: 8px 10px;
-    color: #777;
+    color: var(--text-faint);
 }
 
 @media (max-width: 900px) {
     .componentSearchInput { width: 150px; }
 }
 
+/* ---- Dialogs ---- */
+
+dialog.circuitDialog {
+    /* width is set in vw on a phone, so padding and border have to be inside it */
+    box-sizing: border-box;
+    padding: 18px 20px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    max-width: min(92vw, 1100px);
+    max-height: 88vh;
+    max-height: 88dvh;
+}
+
+dialog.circuitDialog::backdrop {
+    background: rgba(0, 0, 0, .6);
+}
+
+dialog.circuitDialog h1,
+dialog.circuitDialog h2,
+dialog.circuitDialog h3 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+dialog.circuitDialog label {
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+dialog.circuitDialog input[type="text"],
+dialog.circuitDialog input[type="number"],
+dialog.circuitDialog select,
+dialog.circuitDialog textarea {
+    padding: 5px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-control);
+    background: var(--surface-raised);
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+    transition: border-color .12s ease;
+}
+
+dialog.circuitDialog input[type="text"]:focus,
+dialog.circuitDialog input[type="number"]:focus,
+dialog.circuitDialog select:focus,
+dialog.circuitDialog textarea:focus {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+dialog.circuitDialog button {
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-control);
+    cursor: pointer;
+    transition: background-color .12s ease, border-color .12s ease;
+}
+
+dialog.circuitDialog button:hover {
+    background: var(--hover);
+    border-color: var(--border-hover);
+}
+
+dialog.circuitDialog button:disabled {
+    color: var(--text-disabled);
+    background: var(--surface);
+    cursor: default;
+}
+
 /* Mobile: the menu bar collapses to a hamburger, but the search field stays
    visible next to it — that's the whole point of the field. */
-@media only screen and (max-width: 600px) {
+@media only screen and (max-width: 600px), (pointer: coarse) and (max-height: 520px) {
     .componentSearch {
         left: 6px;
-        right: 30px;          /* leave room for the hamburger icon */
+        right: 44px;          /* leave room for the hamburger icon */
         height: 30px;
     }
 
@@ -706,16 +1068,17 @@ td.gwt-MenuItem.open > .menuDropdown {
         height: 24px;
         /* 16px keeps iOS Safari from zooming the page on focus */
         font-size: 16px;
-        border-radius: 12px;
+        border-radius: var(--radius-control);
     }
 
     .componentSearchList {
         position: fixed;
-        top: 30px;
+        top: calc(30px + var(--safe-top, 0px));
         left: 0;
         right: 0;
         width: auto;
         max-height: 50vh;
+        max-height: 50dvh;
         border-radius: 0;
         font-size: 14px;
     }
@@ -728,3 +1091,336 @@ td.gwt-MenuItem.open > .menuDropdown {
         font-size: 12px;
     }
 }
+
+/* ---- Touch screens ---------------------------------------------------------
+   A finger is not a mouse: 32px icons and 13px text are hard to hit, and the
+   browser zooms the page when a small input gets focus.  These rules apply to
+   any coarse pointer (phones, tablets, touch laptops in tablet mode) at any
+   width, so a landscape phone gets them too. */
+@media (pointer: coarse) {
+    /* a 44px target is the usual minimum for a finger */
+    .tbIcon {
+        width: 44px;
+        height: 44px;
+        font-size: 26px;
+        margin-right: 4px;
+        border-radius: var(--radius-control);
+        /* the icon strip is wider than a phone screen: a sideways swipe pans it natively,
+           while a downward drag still reaches the drag-to-create handler */
+        touch-action: pan-x;
+    }
+
+    /* no visible scrollbar on the icon strip */
+    .mainToolbar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .mainToolbar {
+        scrollbar-width: none;
+    }
+
+    .tbSeparator {
+        height: 28px;
+        margin: 0 6px;
+    }
+
+    .tbVariant {
+        padding: 8px;
+    }
+
+    .tbModeLabel {
+        font-size: 14px;
+    }
+
+    /* menu entries need a taller row than a mouse needs */
+    td.gwt-MenuItem {
+        padding: 10px 14px;
+    }
+
+    .menuItem {
+        padding: 11px 12px;
+        font-size: 14px;
+    }
+
+    .menuDropdown {
+        min-width: 220px;
+    }
+
+    .elmContextMenu .menuItem,
+    .elmContextMenu .menuItem * {
+        font-size: 14px;
+    }
+
+    .topButton {
+        padding: 9px 14px;
+    }
+
+    /* text fields: 16px stops iOS Safari from zooming the page on focus, and the
+       extra padding keeps the field big enough to tap.  The dialog rules above are
+       more specific than a bare input selector, so they are repeated here. */
+    input[type=text],
+    input[type=number],
+    input[type=search],
+    select,
+    textarea,
+    /* (the dialog editor creates inputs with no type attribute, which defaults to
+       text but does not match an [type=text] selector) */
+    dialog.circuitDialog input,
+    dialog.circuitDialog input[type=text],
+    dialog.circuitDialog input[type=number],
+    dialog.circuitDialog input[type=search],
+    dialog.circuitDialog select,
+    dialog.circuitDialog textarea {
+        font-size: 16px;
+        padding: 8px 10px;
+    }
+
+    dialog.circuitDialog button,
+    .command-palette-item {
+        padding: 12px 14px;
+        font-size: 15px;
+    }
+
+    .command-palette-input {
+        padding: 14px 16px;
+        font-size: 16px;
+    }
+
+    .componentSearchItem {
+        padding: 12px;
+    }
+
+    .scrollValuePopup {
+        font-size: 15px;
+    }
+}
+
+/* ---- Dialogs on a phone ----------------------------------------------------
+   A dialog is shrink-to-fit, so on a phone it ends up narrower than the screen and
+   its fields sit in a cramped column.  Give it the width, start it at the top (the
+   on-screen keyboard covers the bottom half), and stack its field columns. */
+@media only screen and (max-width: 600px), (pointer: coarse) and (max-height: 520px) {
+    dialog.circuitDialog {
+        width: calc(100vw - 16px);
+        max-width: none;
+        /* the element editor is docked with left/right set inline, so let those win */
+        box-sizing: border-box;
+        margin: 8px auto auto;
+        max-height: calc(100dvh - 16px);
+        padding: 14px 14px;
+        overflow-y: auto;
+    }
+
+    dialog.circuitDialog .editColsRow {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    dialog.circuitDialog .editColsRow > div {
+        min-width: 0;
+    }
+
+    /* the export/import dialogs set a fixed 300-400px width on their text areas,
+       which is wider than a phone; max-width beats the inline width */
+    dialog.circuitDialog textarea,
+    dialog.circuitDialog input {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    dialog.circuitDialog textarea {
+        max-height: 50dvh;
+    }
+}
+
+/* ---- Safe areas ------------------------------------------------------------
+   With viewport-fit=cover the page runs under the notch and the home indicator,
+   so anything docked to an edge needs the inset added back. */
+@supports (padding: env(safe-area-inset-bottom)) {
+    .command-palette {
+        margin-bottom: env(safe-area-inset-bottom);
+    }
+
+    dialog.circuitDialog {
+        margin-top: env(safe-area-inset-top);
+        margin-bottom: env(safe-area-inset-bottom);
+    }
+}
+
+/* ---- Floating parts dial ---------------------------------------------------
+   A thumb-sized puck that floats over the circuit.  A tap puts the editor back
+   into select mode; press and hold to spin the beginner parts out around the
+   finger.  Everything is positioned from the puck centre, so the same markup
+   works for the mouse ring (96px) and the finger ring (106px) that PartPuck.ts
+   picks when the dial opens. */
+.partPuck {
+    position: absolute;
+    /* PartPuck.ts fits these to the screen; the values here are only the first paint */
+    width: var(--puck-size, 48px);
+    height: var(--puck-size, 48px);
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text);
+    cursor: grab;
+    z-index: 61;
+    /* the press is a gesture, not a scroll: keep the browser out of it */
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background-color .12s ease, border-color .12s ease;
+}
+
+.partPuck svg {
+    width: var(--puck-icon, 22px);
+    height: var(--puck-icon, 22px);
+    pointer-events: none;
+    transition: transform .18s ease;
+}
+
+.partPuck:hover {
+    border-color: var(--accent);
+    color: var(--accent-strong);
+}
+
+.partPuck:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.partPuck.is-open {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-strong);
+}
+
+.partPuck.is-open svg {
+    transform: rotate(30deg);
+}
+
+.partPuck.is-dragging {
+    cursor: grabbing;
+    border-color: var(--accent);
+}
+
+.partPuckWheel {
+    /* on the body, not inside the panel: the panel clips its content, and the dial has to be
+       able to reach past it when the knob is parked against an edge */
+    position: fixed;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    z-index: 70;
+    opacity: 0;
+    transform: scale(.88);
+    transition: opacity .14s ease, transform .14s ease;
+}
+
+.partPuckWheel.is-open {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.partPuckRing {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -50%);
+    border: 1px dashed var(--border);
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+.partPuckNeedle {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 2px;
+    margin-top: -1px;
+    background: var(--accent);
+    opacity: 0;
+    transform-origin: 0 50%;
+    border-radius: 1px;
+    transition: opacity .1s linear;
+}
+
+.partPuckItem {
+    position: absolute;
+    /* set by PartPuck.ts together with the ring radius */
+    width: var(--puck-item, 44px);
+    height: var(--puck-item, 44px);
+    padding: 0;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    transform: translate(-50%, -50%);
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: pointer;
+    pointer-events: none;
+    transition: background-color .1s ease, color .1s ease, border-color .1s ease, transform .1s ease;
+}
+
+.partPuckWheel.is-open .partPuckItem {
+    pointer-events: auto;
+}
+
+.partPuckItem svg {
+    width: var(--puck-item-icon, 20px);
+    height: var(--puck-item-icon, 20px);
+    pointer-events: none;
+}
+
+.partPuckItem:hover,
+.partPuckItem.is-hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-strong);
+    transform: translate(-50%, -50%) scale(1.08);
+}
+
+.partPuckItem:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.partPuckCaption {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -50%);
+    padding: 3px 9px;
+    border-radius: var(--radius-control);
+    background: var(--chip);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.35;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .1s linear;
+}
+
+/* The knob and its wedges are sized by PartPuck.ts from the panel, which already knows
+   whether the pointer is a finger (it gets the larger cap).  No fixed sizes here: a
+   @media rule would override the inline sizes and break that fitting. */
+
+@media (prefers-reduced-motion: reduce) {
+    .partPuck,
+    .partPuck svg,
+    .partPuckWheel,
+    .partPuckItem,
+    .partPuckCaption,
+    .partPuckNeedle {
+        transition: none;
+    }
+}
+
+
