@@ -139,6 +139,9 @@ export class PartPuck {
     private pointerId: number | null = null;
     private pressX = 0;
     private pressY = 0;
+    // when the press began: a cancelled touch that had already been held past the long-press
+    // delay still opens the dial, so the gesture survives the browser taking the touch away
+    private pressStart = 0;
     private pressMoved = false;
     private longPressTimer: number | null = null;
     private puckDragging = false;
@@ -190,15 +193,23 @@ export class PartPuck {
         this.element.setAttribute("aria-label", hint);
         this.element.title = hint;
 
+        // A finger that rests on the knob for the long-press delay is exactly the gesture a
+        // browser reads as "select this thing": Android fires a context menu, iOS cancels the
+        // touch to show its callout.  Both land after the dial has opened, and both used to shut
+        // it again with the finger still down.  Refusing the default on touchstart keeps the
+        // gesture ours -- the pointer handlers below do all of the work anyway.
+        this.element.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
         this.element.addEventListener("pointerdown", (e) => this.onPointerDown(e));
         this.element.addEventListener("pointermove", (e) => this.onPointerMove(e));
         this.element.addEventListener("pointerup", (e) => this.onPointerUp(e));
         this.element.addEventListener("pointercancel", (e) => this.onPointerCancel(e));
+        // The context menu is a long-press artifact on a touch screen, so it can only ever open
+        // the dial.  Letting it close one would shut the dial under the finger that is still
+        // holding it down, which is the bug this guards against.  Escape, a press outside or
+        // picking a part are the ways out.
         this.element.addEventListener("contextmenu", (e) => {
             e.preventDefault();
-            if (this.open)
-                this.closeWheel();
-            else
+            if (!this.open && this.pointerId == null)
                 this.openWheel(true);
         });
         this.element.addEventListener("keydown", (e) => this.onPuckKeyDown(e));
@@ -351,7 +362,9 @@ export class PartPuck {
         });
         item.addEventListener("click", (e) => {
             e.preventDefault();
-            if (this.open && this.pinned)
+            // activate() closes the dial first, so the click a touch also delivers after the
+            // release that already picked this wedge finds it shut and does nothing
+            if (this.open)
                 this.activate(index);
         });
         item.addEventListener("keydown", (e) => {
@@ -414,10 +427,20 @@ export class PartPuck {
         this.needle.style.opacity = "0";
 
         if (pinned) {
-            document.addEventListener("pointerdown", this.onDocumentPointerDown, true);
-            document.addEventListener("keydown", this.onDocumentKeyDown, true);
+            this.pinWheel();
             window.setTimeout(() => this.items[0]?.focus(), 0);
         }
+    }
+
+    // Hand the open dial over to tap picking: a press outside puts it away, a tap on a wedge
+    // arms that part.  Used when the dial was opened by a hold and the press that opened it ends
+    // without a release to hit-test -- the browser cancelling the touch, or a right click.
+    private pinWheel(): void {
+        if (this.pinned)
+            return;
+        this.pinned = true;
+        document.addEventListener("pointerdown", this.onDocumentPointerDown, true);
+        document.addEventListener("keydown", this.onDocumentKeyDown, true);
     }
 
     private closeWheel(): void {
@@ -530,6 +553,7 @@ export class PartPuck {
 
         this.pressX = e.clientX;
         this.pressY = e.clientY;
+        this.pressStart = performance.now();
         this.pressMoved = false;
         this.puckDragging = false;
         const p = this.toLocal(e.clientX, e.clientY);
@@ -609,8 +633,16 @@ export class PartPuck {
         this.releasePointer(e.pointerId);
         this.puckDragging = false;
         this.element.classList.remove("is-dragging");
-        if (this.open)
-            this.closeWheel();
+        // a cancel is the browser taking the touch away (a callout, a system gesture), not the
+        // finger leaving.  The finger is still on the knob, so the dial must not go away: an open
+        // one stays up and becomes tappable, and a hold that was already long enough still opens
+        // it, since the timer that would have done so has just been cleared.
+        if (this.open) {
+            this.pinWheel();
+            return;
+        }
+        if (!this.pressMoved && performance.now() - this.pressStart >= LONG_PRESS_MS)
+            this.openWheel(true);
     }
 
     private releasePointer(pointerId: number): void {

@@ -254,5 +254,70 @@ test.describe("on a phone", () => {
         expect(await page.evaluate(() => (window as any).__app.ui.mouseModeStr)).toBe("Select");
         expect(await page.locator(".partPuckWheel.is-open").count()).toBe(0);
     });
+
+    test("the dial stays open for as long as the finger stays down", async ({ sim, page }) => {
+        const b = await puckBox(page);
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchStart",
+            touchPoints: [{ x: Math.round(b.x), y: Math.round(b.y) }],
+        });
+        // the long press fires on its own timer; after that a still finger must not be read as
+        // a long press by the browser -- no callout, no context menu, nothing that shuts the
+        // dial it just opened
+        await page.waitForTimeout(400);
+        await expect(page.locator(".partPuckWheel.is-open")).toHaveCount(1);
+        for (let i = 0; i < 10; i++) {
+            await page.waitForTimeout(200);
+            expect(await page.locator(".partPuckWheel.is-open").count()).toBe(1);
+        }
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await page.waitForTimeout(150);
+        // released on the knob itself: nothing is armed, the dial just goes away
+        expect(await page.locator(".partPuckWheel.is-open").count()).toBe(0);
+    });
+
+    test("a native context menu during the hold does not shut the dial", async ({ sim, page }) => {
+        const b = await puckBox(page);
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchStart",
+            touchPoints: [{ x: Math.round(b.x), y: Math.round(b.y) }],
+        });
+        await page.waitForTimeout(400);
+        await expect(page.locator(".partPuckWheel.is-open")).toHaveCount(1);
+
+        // what Android sends when its own long-press timer wins the race
+        await page.evaluate(() => document.querySelector(".partPuck")!.dispatchEvent(
+            new MouseEvent("contextmenu", { bubbles: true, cancelable: true })));
+        await page.waitForTimeout(150);
+        expect(await page.locator(".partPuckWheel.is-open").count()).toBe(1);
+
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await page.waitForTimeout(150);
+        expect(await page.locator(".partPuckWheel.is-open").count()).toBe(0);
+    });
+
+    test("a cancelled touch leaves the dial up so it can still be tapped", async ({ sim, page }) => {
+        const b = await puckBox(page);
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchStart",
+            touchPoints: [{ x: Math.round(b.x), y: Math.round(b.y) }],
+        });
+        await page.waitForTimeout(400);
+        await expect(page.locator(".partPuckWheel.is-open")).toHaveCount(1);
+
+        // the browser takes the touch away (a system gesture, a callout): the dial stays, since
+        // the finger is still there and the wedges have to stay reachable
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+        await page.waitForTimeout(200);
+        await expect(page.locator(".partPuckWheel.is-open")).toHaveCount(1);
+
+        await page.locator(".partPuckItem").nth(3).click();
+        await page.waitForTimeout(150);
+        expect(await page.locator(".partPuckWheel.is-open").count()).toBe(0);
+        expect(await page.evaluate(() => (window as any).__app.ui.mouseModeStr)).toBe("LampElm");
+    });
 });
 
