@@ -28,6 +28,7 @@ import { Graphics } from "./Graphics";
 import { Rectangle } from "./Rectangle";
 import { Locale } from "./Locale";
 import { ScrollValuePopup } from "./ScrollValuePopup";
+import { clampToVisible, visibleViewport } from "./Viewport";
 
 // mode constants
 export class MouseManager {
@@ -65,6 +66,10 @@ export class MouseManager {
     // has the mouse moved more than a few pixels from mouseDownScreenX/Y at any point
     // during this press?  (a drag that returns to its start point is still not a click)
     private movedSinceMouseDown = false;
+    // set when a touch gesture has already used its tap for something else (a long press
+    // opened the context menu, a double tap opened the editor, or two fingers pinched), so
+    // the synthetic mouseup that ends the gesture must not also open the element editor
+    private touchTapHandled = false;
     mouseDownScreenY: number = 0;
     zoomTime: number = 0;
     mouseCursorX: number = -1;
@@ -171,6 +176,7 @@ export class MouseManager {
     // install touch handlers
     private doTouchHandlers(cv: HTMLCanvasElement): void {
 	let lastTap = 0;
+	let lastTapX = 0, lastTapY = 0; // where the previous tap landed, for the double-tap test
 	let tmout: any = null;
 	let lastScale = 1;
 	let startX = 0, startY = 0; // where a one-finger touch began
@@ -178,7 +184,9 @@ export class MouseManager {
 
 	cv.addEventListener("touchstart", (e: TouchEvent) => {
 	    clearTimeout(tmout);
+	    this.touchTapHandled = false;
 	    e.preventDefault();
+	    this.closeMobilePanels();
 
 	    const touch1 = e.touches[0];
 	    const touch2 = e.touches[e.touches.length - 1];
@@ -200,6 +208,7 @@ export class MouseManager {
 		    this.dragElm = null;
 		}
 		lastTap = 0; // a multi-touch gesture is never part of a double-tap sequence
+		this.touchTapHandled = true;
 		this.twoFingerTouch(midX, midY - cv.getBoundingClientRect().top);
 		return;
 	    }
@@ -209,11 +218,31 @@ export class MouseManager {
 	    moved = false;
 	    let etype = "mousedown";
 	    if (e.timeStamp - lastTap < 300) {
+		// a second tap on the same control deletes it: the first tap has already opened
+		// its editor, and a phone has no right-click menu to reach Delete from
+		const sameSpot = Math.hypot(touch1.clientX - lastTapX, touch1.clientY - lastTapY) < 40;
+		const elm = sameSpot && this.mouseMode === MouseManager.MODE_SELECT
+		    ? this.elmAtPoint(touch1.clientX, touch1.clientY) : null;
+		// a scope keeps its old double tap (it opens the scope popup)
+		if (elm != null && !elm.isScopeElm()) {
+		    this.touchTapHandled = true;
+		    lastTap = 0;
+		    this.deleteTappedElm(elm);
+		    return;
+		}
 		etype = "dblclick";
+		// the double tap itself opens the editor; its mouseup must not toggle it shut
+		this.touchTapHandled = true;
 	    } else {
-		tmout = setTimeout(() => { this.longPress(); }, 500);
+		tmout = setTimeout(() => {
+		    // the long press brings up the context menu instead of the editor
+		    this.touchTapHandled = true;
+		    this.longPress();
+		}, 500);
 	    }
 	    lastTap = e.timeStamp;
+	    lastTapX = touch1.clientX;
+	    lastTapY = touch1.clientY;
 
 	    const mouseEvent = new MouseEvent(etype, { clientX: midX, clientY: midY });
 	    cv.dispatchEvent(mouseEvent);
@@ -237,6 +266,13 @@ export class MouseManager {
 		if (Math.hypot(touch1.clientX - startX, touch1.clientY - startY) <= 10)
 		    return;
 		moved = true;
+		// A one-finger drag that began on empty canvas pans the view.  A rubber-band
+		// selection box is what a mouse does here, but on a phone panning is the only
+		// way to get around a circuit that is bigger than the screen, and a box that
+		// small is hard to aim anyway.
+		if (this.dragElm == null && this.mouseElm == null &&
+		    this.tempMouseMode === MouseManager.MODE_SELECT)
+		    this.tempMouseMode = MouseManager.MODE_DRAG_ALL;
 	    }
 	    clearTimeout(tmout);
 	    if (e.touches.length > 1) {
@@ -253,6 +289,16 @@ export class MouseManager {
 
     private longPress(): void {
 	this.doPopupMenu();
+    }
+
+    // On a phone the component drawer and the menu list slide over the canvas.  Touching the
+    // canvas means the user is done with them, so fold both away again.
+    private closeMobilePanels(): void {
+	for (const id of ["trigger", "toptrigger"]) {
+	    const box = document.getElementById(id) as HTMLInputElement | null;
+	    if (box != null && box.checked)
+		box.checked = false;
+	}
     }
 
     private twoFingerTouch(x: number, y: number): void {
@@ -1125,6 +1171,40 @@ export class MouseManager {
 	return Math.floor(y * this.sim.transform[3] + this.sim.transform[5]);
     }
 
+    // the element under a screen point, or null on empty canvas.  Same test mouseSelect()
+    // uses, pulled out because a touch has to know what it landed on before dispatching
+    // anything.
+    elmAtPoint(clientX: number, clientY: number): CircuitElm | null {
+	const canvas = this.ui.cv as HTMLCanvasElement;
+	const sx = this.getCanvasX(canvas, clientX);
+	const sy = this.getCanvasY(canvas, clientY);
+	if (!this.sim.circuitArea.contains(sx, sy))
+	    return null;
+	const gx = this.inverseTransformX(sx);
+	const gy = this.inverseTransformY(sy);
+	let best: CircuitElm | null = null;
+	let bestDist = 100000000;
+	for (const ce of this.ui.elmList) {
+	    if (!ce.boundingBox.contains(gx, gy))
+		continue;
+	    const dist = ce.getMouseDistance(gx, gy);
+	    if (dist >= 0 && dist < bestDist) {
+		bestDist = dist;
+		best = ce;
+	    }
+	}
+	return best;
+    }
+
+    // a double tap deletes exactly the element it landed on, not whatever else is selected
+    private deleteTappedElm(elm: CircuitElm): void {
+	if (CirSim.editDialog != null && CirSim.editDialog.elm === elm)
+	    CirSim.editDialog.closeDialog();
+	this.clearSelection();
+	this.setMouseElm(elm);
+	this.sim.commands.doDelete(true);
+    }
+
     // need to break this out into a separate routine to handle selection,
     // since we don't get mouse move events on mobile
     mouseSelect(e: MouseEvent): void {
@@ -1225,20 +1305,17 @@ export class MouseManager {
 	panel.style.left = x + "px";
 	panel.style.top  = y + "px";
 	panel.style.display = "block";
-	const w = panel.offsetWidth;
-	const h = panel.offsetHeight;
-	const clampedX = Math.max(0, Math.min(x, this.ui.canvasWidth  - w));
-	const clampedY = Math.max(0, Math.min(y, this.ui.canvasHeight - h));
-	if (clampedX !== x || clampedY !== y) {
-	    panel.style.left = clampedX + "px";
-	    panel.style.top  = clampedY + "px";
-	}
+	// the menu is fixed-positioned, so clamp it to the visible viewport rather than the
+	// canvas: on a phone a menu opened near the bottom would otherwise run off-screen
+	const pos = clampToVisible(x, y, panel.offsetWidth, panel.offsetHeight, 4);
+	panel.style.left = pos.left + "px";
+	panel.style.top  = pos.top + "px";
     }
 
     // watch for submenu popups and reposition them if they extend below the viewport
     private watchSubmenus(watch: boolean): void {
 	if (watch) {
-	    const vh = window.innerHeight;
+	    const vh = visibleViewport().height;
 	    const clamp = (el: Element) => {
 		const rect = el.getBoundingClientRect();
 		if (rect.bottom > vh) {
@@ -1392,6 +1469,10 @@ export class MouseManager {
 
     private onMouseDown(e: MouseEvent): void {
 	e.preventDefault();
+	// a real mouse press (as opposed to the synthetic one a touchstart dispatches) gets
+	// the element editor back on a plain click, whatever a previous touch gesture did
+	if (e.isTrusted)
+	    this.touchTapHandled = false;
 
 	// make sure we have keyboard focus so all shortcuts work. The canvas isn't focusable, and
 	// preventDefault() above stops the browser from moving focus here, so when we're in an
@@ -1617,13 +1698,28 @@ export class MouseManager {
 	    }
 	}
 
+	// A fingertip cannot drag out an element's size, so the element this tap created is
+	// still zero length and endDrag() would throw it away with "press and hold to create".
+	// Place it at the default size instead, the way a toolbar drag does.
+	if ((e as any).fromTouch && !this.movedSinceMouseDown && this.dragElm != null &&
+	    this.tempMouseMode === MouseManager.MODE_ADD_ELM && this.dragElm.creationFailed()) {
+	    const tx = this.snapGrid(this.inverseTransformX(this.mouseDownScreenX));
+	    const ty = this.snapGrid(this.inverseTransformY(this.mouseDownScreenY));
+	    this.dragElm.dragPlace(tx, ty, false);
+	    // a box needs a size along both axes, but dragPlace() only lengthens one
+	    if (this.dragElm.creationFailed() && this.dragElm.isBoxElm())
+		this.dragElm.dragPlace(tx, ty + this.dragElm.getDragLength(), false);
+	}
+
 	const createdElm = this.endDrag();
 
 	if (createdElm != null) {
 	    this.editCreatedElm(createdElm);
-	} else if (clickedElm != null && !(e as any).fromTouch && this.ui.canEditProperties(clickedElm) &&
+	} else if (clickedElm != null && !this.touchTapHandled && this.ui.canEditProperties(clickedElm) &&
 		   this.sim.showPropsOnClick) {
-	    // (tapping an element on a touch screen doesn't bring up its properties)
+	    // (a tap brings up the properties on a touch screen too: a phone has no right-click
+	    // to fall back on, and the long press / double tap cases are flagged in
+	    // doTouchHandlers so they don't end up toggling the editor shut)
 	    // (clicking the element whose properties are already showing dismisses them)
 	    if (CirSim.editDialog != null && CirSim.editDialog.elm === clickedElm)
 		CirSim.editDialog.closeDialog();
