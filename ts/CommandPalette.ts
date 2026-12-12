@@ -21,6 +21,7 @@ import { CirSim } from "./CirSim";
 import { CommandPaletteRegistry, PaletteCommand } from "./CommandPaletteRegistry";
 import { CommandPaletteHistory } from "./CommandPaletteHistory";
 import { Locale } from "./Locale";
+import { clampToVisible, visibleViewport } from "./Viewport";
 
 // Modal command palette (VS Code / Sublime style). Opened via double-tap Shift, /, or a
 // user-assigned shortcut (CommandManager "key"/"commandpalette"). Arrow keys, Enter,
@@ -92,11 +93,17 @@ export class CommandPalette {
         return !this.closed;
     }
 
+    // A fixed 520px panel hangs off the side of a phone, so the width follows the screen and
+    // the panel is then pulled inside the visible area (which is smaller than the window while
+    // the URL bar or the keyboard is showing).
     private centerPopup(): void {
-        const left = Math.max(0, (window.innerWidth - CommandPalette.WIDTH) / 2);
-        const top = Math.max(0, window.innerHeight / 5);
-        this.panel.style.left = left + "px";
-        this.panel.style.top = top + "px";
+        const vp = visibleViewport();
+        const width = Math.min(CommandPalette.WIDTH, Math.max(220, vp.width - 16));
+        this.panel.style.width = width + "px";
+        const pos = clampToVisible((vp.width - width) / 2, vp.height / 5,
+                                   width, this.panel.offsetHeight || 0, 8);
+        this.panel.style.left = pos.left + "px";
+        this.panel.style.top = pos.top + "px";
     }
 
     private onFilterTextChanged(): void {

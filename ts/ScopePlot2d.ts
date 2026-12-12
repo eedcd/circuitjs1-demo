@@ -20,6 +20,7 @@
 import { CircuitElm } from "./CircuitElm";
 import { Color } from "./Color";
 import { Graphics } from "./Graphics";
+import { Locale } from "./Locale";
 import { Scope } from "./Scope";
 
 export class ScopePlot2d {
@@ -565,7 +566,7 @@ export class ScopePlot2d {
                 px < this.scope.plots.length && py < this.scope.plots.length) {
             const spx = this.scope.plots[px];
             const spy = this.scope.plots[py];
-            this.scope.drawInfoText(g, "X=" + spx.getUnitText(spx.manScale) + "/div, Y=" + spy.getUnitText(spy.manScale) + "/div");
+            this.scope.drawInfoText(g, "X=" + spx.getUnitText(spx.manScale) + Locale.LS("/div") + ", Y=" + spy.getUnitText(spy.manScale) + Locale.LS("/div"));
         }
         g.context.restore();
         this.scope.drawSettingsWheel(g);

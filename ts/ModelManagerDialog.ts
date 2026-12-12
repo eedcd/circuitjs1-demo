@@ -21,6 +21,7 @@ import { Dialog } from "./Dialog";
 import { CirSim } from "./CirSim";
 import { ExportAsLocalFileDialog } from "./ExportAsLocalFileDialog";
 import { Locale } from "./Locale";
+import { visibleViewport } from "./Viewport";
 import type { ModelScope } from "./ModelRegistry";
 import { allModelTypes, confirmMoveUsers, confirmReplace, dumpModelLibrary, getModelsInUse, isUserModel,
          modelUsers, usersToMove, withDependencies, type TypedModel } from "./ModelTypes";
@@ -38,7 +39,8 @@ export class ModelManagerDialog extends Dialog {
     constructor(sim: CirSim) {
         super();
 
-        this.dialogEl.style.width = "400px";
+        // 400px is comfortable on a desktop and too wide on a phone
+        this.dialogEl.style.width = Math.min(400, visibleViewport().width - 32) + "px";
 
         const title = document.createElement("div");
         title.textContent = Locale.LS("Model Manager");

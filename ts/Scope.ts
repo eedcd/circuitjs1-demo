@@ -28,6 +28,7 @@ import { CircuitXMLDeserializer } from "./CircuitXMLDeserializer";
 import { ScopePlot } from "./ScopePlot";
 import { ScopeDataIterator } from "./ScopeDataIterator";
 import { ScopeSerializer } from "./ScopeSerializer";
+import { isCoarsePointer } from "./Viewport";
 import { ScopePlot2d } from "./ScopePlot2d";
 import { ScopeFFT } from "./ScopeFFT";
 import { ScopeOverlays } from "./ScopeOverlays";
@@ -642,11 +643,18 @@ export class Scope {
         return this.rect.height > 100 && this.rect.width > 100;
     }
 
+    // the wheel is drawn small, but a fingertip is not: on a touch screen the whole
+    // corner square is a hit target, so the settings are reachable without aiming
+    private settingsWheelSize(): number {
+        return isCoarsePointer() ? 56 : 36;
+    }
+
     cursorInSettingsWheel(): boolean {
+        const size = this.settingsWheelSize();
         return this.showSettingsWheel() &&
                 this.app.mouse.mouseCursorX >= this.rect.x &&
-                this.app.mouse.mouseCursorX <= this.rect.x + 36 &&
-                this.app.mouse.mouseCursorY >= this.rect.y + this.rect.height - 36 &&
+                this.app.mouse.mouseCursorX <= this.rect.x + size &&
+                this.app.mouse.mouseCursorY >= this.rect.y + this.rect.height - size &&
                 this.app.mouse.mouseCursorY <= this.rect.y + this.rect.height;
     }
 

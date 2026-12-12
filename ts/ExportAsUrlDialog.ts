@@ -35,11 +35,11 @@ export class ExportAsUrlDialog extends Dialog {
 
     static createShort(urlin: string, textArea: HTMLTextAreaElement): void {
         const url = "shortrelay.php" + "?v=" + urlin;
-        textArea.value = "Waiting for short URL for web service...";
+        textArea.value = Locale.LS("Waiting for short URL for web service...");
         fetch(url)
             .then(r => {
                 if (r.ok) return r.text();
-                const text = "Shortner error:" + r.statusText;
+                const text = Locale.LS("Shortner error:") + r.statusText;
                 console.log(text);
                 return text;
             })

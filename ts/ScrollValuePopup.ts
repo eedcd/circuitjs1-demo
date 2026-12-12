@@ -18,6 +18,7 @@
 */
 
 import { CirSim } from "./CirSim";
+import { clampToVisible } from "./Viewport";
 import { CircuitElm } from "./CircuitElm";
 import { EditInfo } from "./EditInfo";
 
@@ -92,10 +93,11 @@ export class ScrollValuePopup {
         document.body.appendChild(this.panel);
         const w = this.panel.offsetWidth;
         const h = this.panel.offsetHeight;
-        const left = Math.max(0, x - w / 4);
-        const top = Math.max(0, y - 7 * h / 12);
-        this.panel.style.left = left + "px";
-        this.panel.style.top = top + "px";
+        // keep the whole popup on screen: a value popup opened near the right edge of a
+        // phone would otherwise be half off it
+        const pos = clampToVisible(x - w / 4, y - 7 * h / 12, w, h, 4);
+        this.panel.style.left = pos.left + "px";
+        this.panel.style.top = pos.top + "px";
         this.panel.style.visibility = "";
     }
 

@@ -22,6 +22,7 @@ import { CircuitElm } from "./CircuitElm";
 import { ScrollValuePopup } from "./ScrollValuePopup";
 import { ElementFactory } from "./ElementFactory";
 import { Locale } from "./Locale";
+import { clampToVisible } from "./Viewport";
 
 // popup for toggling MOSFET/JFET/transistor type on scroll wheel, similar to
 // ScrollValuePopup for R/C/L values.
@@ -106,10 +107,9 @@ export class TypeScrollPopup {
         document.body.appendChild(this.panel);
         const w = this.panel.offsetWidth;
         const h = this.panel.offsetHeight;
-        const left = Math.max(0, x - w / 4);
-        const top = Math.max(0, y - h / 2);
-        this.panel.style.left = left + "px";
-        this.panel.style.top = top + "px";
+        const pos = clampToVisible(x - w / 4, y - h / 2, w, h, 4);
+        this.panel.style.left = pos.left + "px";
+        this.panel.style.top = pos.top + "px";
         this.panel.style.visibility = "";
     }
 

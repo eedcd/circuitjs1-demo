@@ -27,6 +27,7 @@ import { ScopeTrigger } from "./ScopeTrigger";
 import { ScopePlot } from "./ScopePlot";
 import { HookRegistry } from "./HookRegistry";
 import { parseIntStrict } from "./NumberParse";
+import { visibleViewport } from "./Viewport";
 
 // A checkbox with an associated scope menu command string.
 class ScopeCheckBox {
@@ -188,7 +189,7 @@ export class ScopePropertiesDialog extends Dialog {
         this.app = app;
         this.scope = scope;
 
-        const allowedHeight = window.innerHeight * 4 / 5;
+        const allowedHeight = visibleViewport().height * 4 / 5;
         const displayAll    = allowedHeight > 600;
         const displayScales = allowedHeight > 470;
 
@@ -198,7 +199,8 @@ export class ScopePropertiesDialog extends Dialog {
         this.dialogEl.appendChild(titleEl);
 
         const fp = document.createElement('div');
-        fp.style.cssText = 'max-height:80vh;overflow-y:auto;min-width:420px;padding:8px;';
+        fp.style.cssText = 'max-height:' + Math.round(visibleViewport().height * 0.8)
+            + 'px;overflow-y:auto;min-width:min(420px, 86vw);padding:8px;';
         this.dialogEl.appendChild(fp);
 
         const elm = scope.getSingleElm();
@@ -576,7 +578,7 @@ export class ScopePropertiesDialog extends Dialog {
         }
         for (let i = 0; i < scope.plots.length; i++) {
             const p = scope.plots[i];
-            const name = (p.elm !== null) ? p.elm.getScopeText(p.value) : ('Plot ' + (i + 1));
+            const name = (p.elm !== null) ? p.elm.getScopeText(p.value) : (Locale.LS('Plot ') + (i + 1));
             const opt = document.createElement('option');
             opt.value = String(i);
             opt.textContent = name + ' (' + Scope.getScaleUnitsTextStatic(p.units) + ')';
@@ -614,7 +616,7 @@ export class ScopePropertiesDialog extends Dialog {
                 this.channelButtonsDiv.appendChild(b);
             }
             const p = scope.visiblePlots[i];
-            let label = `<span style="color:${p.color}">&#x25CF;</span>&nbsp;CH ${i + 1}`;
+            let label = `<span style="color:${p.color}">&#x25CF;</span>&nbsp;${Locale.LS('CH ')}${i + 1}`;
             if (p.units === Scope.UNITS_V)    label += ' (V)';
             else if (p.units === Scope.UNITS_A) label += ' (I)';
             else if (p.units === Scope.UNITS_OHMS) label += ' (R)';
@@ -642,7 +644,7 @@ export class ScopePropertiesDialog extends Dialog {
     }
 
     private setScopeSpeedLabel(): void {
-        this.scopeSpeedLabel.textContent = CircuitElm.getUnitText(this.scope.calcGridStepX(), 's') + '/div';
+        this.scopeSpeedLabel.textContent = CircuitElm.getUnitText(this.scope.calcGridStepX(), 's') + Locale.LS('/div');
     }
 
     private setTrailLabel(): void {
@@ -787,13 +789,13 @@ export class ScopePropertiesDialog extends Dialog {
 
         if (manual && this.plotSelection < scope.visiblePlots.length) {
             const p = scope.visiblePlots[this.plotSelection];
-            this.manualScaleIdLabel.textContent = 'CH ' + (this.plotSelection + 1) + ' ' + Locale.LS('Scale');
+            this.manualScaleIdLabel.textContent = Locale.LS('CH ') + (this.plotSelection + 1) + ' ' + Locale.LS('Scale');
             this.manualScaleLabel.textContent   = Scope.getScaleUnitsTextStatic(p.units) + Locale.LS('/div');
             this.manualScaleTextBox.value       = EditDialog.unitStringVal(null, p.manScale);
             this.manualScaleTextBox.disabled    = false;
             this.divisionsTextBox.value         = String(scope.manDivisions);
             this.divisionsTextBox.disabled      = false;
-            this.positionLabel.textContent = 'CH ' + (this.plotSelection + 1) + ' ' + Locale.LS('Position');
+            this.positionLabel.textContent = Locale.LS('CH ') + (this.plotSelection + 1) + ' ' + Locale.LS('Position');
             this.positionBar.value         = String(p.manVPosition);
             this.positionBar.disabled      = false;
         } else if (manual) {

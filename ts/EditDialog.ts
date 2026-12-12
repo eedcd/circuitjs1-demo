@@ -26,6 +26,7 @@ import type { Editable } from "./Editable";
 import { EditInfo } from "./EditInfo";
 import { Locale } from "./Locale";
 import { parseFloatStrict } from "./NumberParse";
+import { isCompactLayout, visibleViewport } from "./Viewport";
 
 const ROOT2 = 1.41421356237309504880;
 
@@ -71,8 +72,12 @@ export class EditDialog extends Dialog {
             title = ce.getEditTitle();
         else if (ce instanceof CircuitElm) {
             const name = (ce as CircuitElm).getElmType();
-            if (name)
-                title = "Edit " + name.charAt(0).toUpperCase() + name.slice(1);
+            if (name) {
+                // element type names are translated in either lower or title case
+                const capName = name.charAt(0).toUpperCase() + name.slice(1);
+                const localizedName = Locale.lookup(name) ?? Locale.lookup(capName) ?? capName;
+                title = Locale.LS("Edit ") + localizedName;
+            }
         }
 
         this.dialogEl.innerHTML = "";
@@ -87,7 +92,7 @@ export class EditDialog extends Dialog {
 
         // Error label
         this.errorLabel = document.createElement("div");
-        this.errorLabel.style.color = "red";
+        this.errorLabel.style.color = "#ff7b72";
         this.errorLabel.style.display = "none";
         this.mainPanel.appendChild(this.errorLabel);
 
@@ -96,6 +101,8 @@ export class EditDialog extends Dialog {
         this.colsRow.style.display = "flex";
         this.colsRow.style.alignItems = "flex-start";
         this.colsRow.style.gap = "10px";
+        // styled by style.css: the field columns stack on a narrow screen
+        this.colsRow.className = "editColsRow";
         this.mainPanel.appendChild(this.colsRow);
 
         this.activeCol = this.addColumn();
@@ -200,7 +207,7 @@ export class EditDialog extends Dialog {
                 const sel = document.createElement("select");
                 for (let j = 0; j < ei.choice.items.length; j++) {
                     const opt = document.createElement("option");
-                    opt.textContent = ei.choice.items[j];
+                    opt.textContent = Locale.LS(ei.choice.items[j]);
                     sel.appendChild(opt);
                 }
                 sel.selectedIndex = ei.choice.selectedIndex;
@@ -216,13 +223,13 @@ export class EditDialog extends Dialog {
                 const cbLabel = document.createElement("label");
                 cbLabel.style.cssText = "display:flex;align-items:center;gap:4px;";
                 cbLabel.appendChild(cb);
-                cbLabel.appendChild(document.createTextNode(ei.checkbox.name));
+                cbLabel.appendChild(document.createTextNode(Locale.LS(ei.checkbox.name)));
                 cb.onchange = () => this.itemStateChanged(idx);
                 this.activeCol.appendChild(cbLabel);
 
             } else if (ei.button !== null) {
                 const btn = document.createElement("button");
-                btn.textContent = ei.button.label ?? ei.button.textContent ?? String(ei.button);
+                btn.textContent = Locale.LS(ei.button.label ?? ei.button.textContent ?? String(ei.button));
                 btn.onclick = () => this.itemStateChanged(idx);
                 this.activeCol.appendChild(btn);
 
@@ -569,10 +576,31 @@ export class EditDialog extends Dialog {
         }
         this.dialogEl.style.position = "fixed";
         this.dialogEl.style.margin = "0";
-        this.dialogEl.style.top = topOffset + "px";
         this.dialogEl.style.left = "auto";
-        // dock to the left of the element-picker sidebar, not on top of it
-        this.dialogEl.style.right = (UIManager.VERTICALPANELWIDTH + 16) + "px";
+        // A phone screen has no room beside the element and the editor would cover it, so
+        // dock to the bottom as a sheet instead: the circuit stays visible above it, and a
+        // tap on the canvas (the element included) still reaches the canvas to dismiss it.
+        const compact = isCompactLayout();
+        if (compact) {
+            this.dialogEl.style.top = "auto";
+            this.dialogEl.style.bottom = "8px";
+            this.dialogEl.style.maxHeight = Math.round(visibleViewport().height * 0.5) + "px";
+            this.dialogEl.style.overflowY = "auto";
+        } else {
+            this.dialogEl.style.top = topOffset + "px";
+            this.dialogEl.style.bottom = "auto";
+            this.dialogEl.style.maxHeight = "";
+            this.dialogEl.style.overflowY = "";
+        }
+        // dock to the left of the element-picker sidebar, not on top of it.  On a phone the
+        // sidebar is a hidden overlay (zero width until it is slid out), so the dialog just
+        // sits a small margin from the edge.
+        const sidebar = UIManager.theUI ? UIManager.theUI.verticalPanel : null;
+        const sidebarWidth = sidebar ? sidebar.getBoundingClientRect().width : 0;
+        this.dialogEl.style.right = (sidebarWidth > 1 ? sidebarWidth + 16 : 8) + "px";
+        // non-modal, so this bypasses Dialog.show() and has to re-attach the element
+        // itself after an earlier closeDialog() removed it from the document
+        this.ensureInDocument();
         this.dialogEl.show();
         this.positionNearElement(this.elm);
         this.focusFirstInput();
@@ -591,6 +619,9 @@ export class EditDialog extends Dialog {
     // place the dialog beside the element being edited (right side preferred, else left),
     // so it doesn't cover it.  If there isn't room on either side, leave it docked.
     private positionNearElement(elm: CircuitElm): void {
+        // on a phone the editor is a bottom sheet (see show()), not a side panel
+        if (isCompactLayout())
+            return;
         const cv: HTMLCanvasElement | undefined = this.cframe.ui?.cv;
         const bb = elm.boundingBox;
         if (!cv || !bb)
@@ -616,7 +647,7 @@ export class EditDialog extends Dialog {
 
         // vertically center on the element, kept within the canvas area
         let y = (ey1 + ey2) / 2 - h / 2;
-        y = Math.min(y, Math.max(cr.top, window.innerHeight - h) - margin);
+        y = Math.min(y, Math.max(cr.top, visibleViewport().height - h) - margin);
         y = Math.max(y, cr.top + margin);
 
         this.dialogEl.style.right = "auto";

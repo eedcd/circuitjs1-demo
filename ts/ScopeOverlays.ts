@@ -48,7 +48,7 @@ export class ScopeOverlays {
         if (this.scope.rect.height <= this.textY + 5)
             return;
         const plots = this.scope.visiblePlots;
-        const hs = "H=" + CircuitElm.getUnitText(this.scope.gridStepX, "s") + "/div";
+        const hs = "H=" + CircuitElm.getUnitText(this.scope.gridStepX, "s") + Locale.LS("/div");
 
         // if every plot has the same vertical scale, just show it once
         const vs = plots[0].getUnitText(plots[0].gridStepY);
@@ -68,7 +68,7 @@ export class ScopeOverlays {
         x += g.measureWidth(hs);
         const bulletWidth = 17;
         for (const p of plots) {
-            const vScaleText = "=" + p.getUnitText(p.gridStepY) + "/div";
+            const vScaleText = "=" + p.getUnitText(p.gridStepY) + Locale.LS("/div");
             const vScaleWidth = g.measureWidth(vScaleText);
             if (x + bulletWidth + vScaleWidth > this.scope.rect.width) {
                 x = 0;
@@ -232,7 +232,7 @@ export class ScopeOverlays {
             if (this.scope.rect.height <= this.textY + 5)
                 return;
             const plot = plots[i];
-            const label = (plot.elm !== null) ? Locale.LS(plot.elm.getScopeText(plot.value)) : ("Plot " + (i + 1));
+            const label = (plot.elm !== null) ? Locale.LS(plot.elm.getScopeText(plot.value)) : (Locale.LS("Plot ") + (i + 1));
             g.setColor(plot.color);
             g.fillRect(0, this.textY - 9, 10, 10);
             g.setColor(CircuitElm.whiteColor);
@@ -267,13 +267,13 @@ export class ScopeOverlays {
         if (this.scope.showScale)
             this.drawScale(g);
         if (this.scope.showMax)
-            this.drawInfoText(g, "Max=" + plot.getUnitText(this.scope.maxValue));
+            this.drawInfoText(g, Locale.LS("Max=") + plot.getUnitText(this.scope.maxValue));
         if (this.scope.showMin) {
             const ym = this.scope.rect.height - 5;
-            g.drawString("Min=" + plot.getUnitText(this.scope.minValue), 0, ym);
+            g.drawString(Locale.LS("Min=") + plot.getUnitText(this.scope.minValue), 0, ym);
         }
         if (this.scope.showP2P)
-            this.drawInfoText(g, "P-P=" + plot.getUnitText(this.scope.maxValue - this.scope.minValue));
+            this.drawInfoText(g, Locale.LS("P-P=") + plot.getUnitText(this.scope.maxValue - this.scope.minValue));
         if (this.scope.showRMS)
             this.drawRMS(g);
         if (this.scope.showAverage)

@@ -1,48 +1,60 @@
 <meta charset="UTF-8">
 <style>
 body {
-  font-family: Arial Unicode MS, Arial, sans-serif;
-  font-size: small;
+  margin: 0;
+  padding: 4px 2px;
+  /* the box around this page is dark, so the page cannot leave the default white canvas */
+  background: #1a2129;
+  font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC",
+               "Hiragino Sans GB", "Noto Sans CJK SC", Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #e6ebf2;
 }
+p { margin: 6px 0; }
+a { color: #82b1ff; text-decoration: none; }
+a:hover { text-decoration: underline; }
+.ver { font-weight: 700; color: #82b1ff; }
+.license { font-size: 9px; color: #9aa6b6; }
 </style>
 <div>
-  <p>Circuit Simulator version <span class="ver"></span>.</p>
-  <p>Original by Paul Falstad.<br><a href="http://www.falstad.com/" target="_blank">http://www.falstad.com/</a></p>
-  <p>JavaScript conversion by Iain Sharp.<br><a href="http://lushprojects.com/" target="_blank">http://lushprojects.com/</a></p>
-  <p>GitHub link to report issues and view source code: <a href="https://github.com/pfalstad/circuitjs1" target="_blank">https://github.com/pfalstad/circuitjs1</a></p>
-  <p>Thanks to: Edward Calver for 15 new components and other improvements;
-Rodrigo Hausen for file import/export and many other UI improvements;
-J. Mike Rollins for the Zener diode code;
-Julius Schmidt for the spark gap code and some examples;
-Dustin Soodak for help with the user interface improvements;
-Jacob Calvert for the T Flip Flop; Ben Hayden for scope spectrum;
-Francisco Campos for the DC Motor;
-Bill Collis for the thermistor and LDR;
-Mark McGarry for AVR8js support; Uri Shaked for AVR8js;
-Johannes Bauer for WebSocket support;
-Thomas Reitinger, Krystian Sławiński, Usevalad Khatkevich, Lucio Sciamanna, Mauro Hemerly Gazzani, J. Miguel Silva, Kristian Keilen, Linhart Jiří, Karel Kupa, Franck Viard, David Chen, Taisuke Fukuno, 肖国栋 (Gordon Shaw), 王逸伦, Pablo Sanz Martin for translations;
-Andre Adrian for improved emitter coupled oscillator; Felthry for many examples; Colin Howell for code improvements. LZString (c) 2013 pieroxy.</p>
-  <p style="font-size:9px">This program uses free icons. For more information, please read the <a href="font/webfontlicense.html" target="_self">list of authors and licenses of these icons and webfonts</a>.</p>
-  <p style="font-size:9px">This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 2 of the License, or (at your option) any later version.</p>
-  <p style="font-size:9px">This program is distributed in the hope that it will be useful,but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.</p>
-  <p style="font-size:9px">For details of licensing see <a href="http://www.gnu.org/licenses/" target="_blank">http://www.gnu.org/licenses/</a>.</p>
-  <p style="font-size:9px">Source code (Paul):<a href="https://github.com/pfalstad/circuitjs1" target="_blank">https://github.com/pfalstad/circuitjs1</a></p>
-  <p style="font-size:9px">Source code (Iain):<a href="https://github.com/sharpie7/circuitjs1" target="_blank">https://github.com/sharpie7/circuitjs1</a></p>
-  <p style="font-size:9px">
+  <p>电路仿真器版本 <span class="ver"></span>。</p>
+  <p>原作者：Paul Falstad<br><a href="http://www.falstad.com/" target="_blank">http://www.falstad.com/</a></p>
+  <p>JavaScript 移植：Iain Sharp<br><a href="http://lushprojects.com/" target="_blank">http://lushprojects.com/</a></p>
+  <p>问题反馈与源代码（GitHub）：<a href="https://github.com/pfalstad/circuitjs1" target="_blank">https://github.com/pfalstad/circuitjs1</a></p>
+  <p>致谢：感谢 Edward Calver 提供 15 个新元件及多项改进；
+Rodrigo Hausen 提供文件导入/导出及大量界面改进；
+J. Mike Rollins 提供齐纳二极管代码；
+Julius Schmidt 提供火花间隙代码及部分示例；
+Dustin Soodak 协助改进用户界面；
+Jacob Calvert 提供 T 触发器；Ben Hayden 提供示波器频谱；
+Francisco Campos 提供直流电机；
+Bill Collis 提供热敏电阻和光敏电阻；
+Mark McGarry 提供 AVR8js 支持；Uri Shaked 提供 AVR8js；
+Johannes Bauer 提供 WebSocket 支持；
+感谢 Thomas Reitinger、Krystian Sławiński、Usevalad Khatkevich、Lucio Sciamanna、Mauro Hemerly Gazzani、J. Miguel Silva、Kristian Keilen、Linhart Jiří、Karel Kupa、Franck Viard、David Chen、Taisuke Fukuno、肖国栋（Gordon Shaw）、王逸伦、Pablo Sanz Martin 提供翻译；
+Andre Adrian 改进发射极耦合振荡器；Felthry 提供大量示例；Colin Howell 改进代码。LZString (c) 2013 pieroxy。</p>
+  <p class="license">本程序使用免费图标。详情请阅读<a href="font/webfontlicense.html" target="_self">这些图标与网络字体的作者和许可列表</a>。</p>
+  <p class="license">This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 2 of the License, or (at your option) any later version.</p>
+  <p class="license">This program is distributed in the hope that it will be useful,but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.</p>
+  <p class="license">For details of licensing see <a href="http://www.gnu.org/licenses/" target="_blank">http://www.gnu.org/licenses/</a>.</p>
+  <p class="license">Source code (Paul):<a href="https://github.com/pfalstad/circuitjs1" target="_blank">https://github.com/pfalstad/circuitjs1</a></p>
+  <p class="license">Source code (Iain):<a href="https://github.com/sharpie7/circuitjs1" target="_blank">https://github.com/sharpie7/circuitjs1</a></p>
+  <p class="license">
 Copyright (c) 1985-1991 The Regents of the University of California.
 All rights reserved.</p>
-<p style="font-size:9px">IN NO EVENT SHALL THE UNIVERSITY OF CALIFORNIA BE LIABLE TO ANY PARTY FOR
+<p class="license">IN NO EVENT SHALL THE UNIVERSITY OF CALIFORNIA BE LIABLE TO ANY PARTY FOR
 DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING OUT
 OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION, EVEN IF THE UNIVERSITY OF
 CALIFORNIA HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</p>
-<p style="font-size:9px">THE UNIVERSITY OF CALIFORNIA SPECIFICALLY DISCLAIMS ANY WARRANTIES,
+<p class="license">THE UNIVERSITY OF CALIFORNIA SPECIFICALLY DISCLAIMS ANY WARRANTIES,
 INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
 FITNESS FOR A PARTICULAR PURPOSE. THE SOFTWARE PROVIDED HEREUNDER IS ON AN
 "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATION TO PROVIDE
 MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
-<p>canvas2svg: Copyright (c) 2014 Gliffy Inc.</p>
+<p class="license">canvas2svg: Copyright (c) 2014 Gliffy Inc.</p>
 
-  <p style="font-size:9px">
+  <p class="license">
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
 FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR

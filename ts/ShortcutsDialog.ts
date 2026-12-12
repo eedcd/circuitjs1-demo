@@ -187,7 +187,7 @@ export class ShortcutsDialog extends Dialog {
             const box = this.textBoxes[i];
             const str = this.shortcuts[i];
             if (str.length === 0) {
-                box.style.color = "black";
+                box.style.color = "var(--text)";
                 continue;
             }
             const c = str.charAt(0);
@@ -195,11 +195,11 @@ export class ShortcutsDialog extends Dialog {
             // check for duplicates and mark them
             const other = boxForShortcut.get(c);
             if (other != null) {
-                box.style.color = "red";
-                other.style.color = "red";
+                box.style.color = "#ff7b72";
+                other.style.color = "#ff7b72";
                 result = true;
             } else
-                box.style.color = "black";
+                box.style.color = "var(--text)";
 
             boxForShortcut.set(c, box);
         }

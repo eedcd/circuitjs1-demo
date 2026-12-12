@@ -18,7 +18,9 @@
 */
 
 import { Dialog } from "./Dialog";
+import { Locale } from "./Locale";
 import { moduleBaseURL } from "./ModuleBase";
+import { visibleViewport } from "./Viewport";
 
 export class AboutBox extends Dialog {
 
@@ -29,7 +31,9 @@ export class AboutBox extends Dialog {
         sessionStorage.setItem("versionString", version);
 
         const vp = document.createElement("div");
-        vp.style.width = "400px";
+        // the about page is a fixed 400px document; on a phone let it shrink with the screen
+        const aboutWidth = Math.min(400, visibleViewport().width - 48);
+        vp.style.width = aboutWidth + "px";
         this.dialogEl.appendChild(vp);
 
         const iframe = document.createElement("iframe");
@@ -37,8 +41,9 @@ export class AboutBox extends Dialog {
         // to the script like circuits/ and locale/.  The dev server serves
         // modules from the root, but about.html stays at circuitjs/about.html.
         iframe.src = import.meta.env.DEV ? "circuitjs/about.html" : moduleBaseURL + "about.html";
-        iframe.width = "400";
-        iframe.height = "430";
+        // the about page is a fixed-width document, so size the frame to the box instead
+        iframe.style.width = "100%";
+        iframe.style.height = "430px";
         iframe.scrolling = "auto";
         iframe.frameBorder = "0";
         vp.appendChild(iframe);
@@ -46,7 +51,7 @@ export class AboutBox extends Dialog {
         vp.appendChild(document.createElement("br"));
 
         const okButton = document.createElement("button");
-        okButton.textContent = "OK";
+        okButton.textContent = Locale.LS("OK");
         okButton.onclick = () => this.closeDialog();
         vp.appendChild(okButton);
 

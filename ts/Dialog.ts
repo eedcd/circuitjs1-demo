@@ -18,6 +18,7 @@
 */
 
 import { CirSim } from "./CirSim";
+import { clampToVisible, visibleViewport } from "./Viewport";
 
 export class Dialog {
     closeOnEnter: boolean = true;
@@ -134,23 +135,34 @@ export class Dialog {
     // (call after it's shown)
     protected fixSize(): void {
         const r = this.dialogEl.getBoundingClientRect();
-        this.dialogEl.style.width = r.width + "px";
-        this.dialogEl.style.height = r.height + "px";
+        // a dialog sized to its content can still be wider than a phone screen, so the
+        // frozen size is capped to the visible viewport as well
+        const vp = visibleViewport();
+        this.dialogEl.style.width = Math.min(r.width, vp.width - 16) + "px";
+        this.dialogEl.style.height = Math.min(r.height, vp.height - 16) + "px";
     }
 
-    // move the dialog to the given viewport position, keeping it on screen
+    // move the dialog to the given viewport position, keeping it on screen.  The visible
+    // viewport is used rather than the window, so a dialog cannot be dragged under the URL bar
+    // or the on-screen keyboard on a phone.
     private moveTo(x: number, y: number): void {
-        const w = this.dialogEl.offsetWidth;
-        const margin = 20;
-        x = Math.max(margin - w, Math.min(x, window.innerWidth - margin));
-        y = Math.max(0, Math.min(y, window.innerHeight - margin));
-        this.dialogEl.style.left = x + "px";
-        this.dialogEl.style.top = y + "px";
+        const pos = clampToVisible(x, y, this.dialogEl.offsetWidth, this.dialogEl.offsetHeight, 8);
+        this.dialogEl.style.left = pos.left + "px";
+        this.dialogEl.style.top = pos.top + "px";
     }
 
     isShowing(): boolean { return this.dialogEl.open; }
 
+    // closeDialog() takes the element out of the document so a dismissed dialog leaves
+    // nothing behind; anything that shows the same instance again has to put it back first
+    // (showModal() on a detached element silently does nothing)
+    protected ensureInDocument(): void {
+        if (!this.dialogEl.isConnected)
+            document.body.appendChild(this.dialogEl);
+    }
+
     show(): void {
+        this.ensureInDocument();
         this.dialogEl.showModal();
         if (CirSim.dialogShowing !== this)
             this.parentDialog = CirSim.dialogShowing;
@@ -169,7 +181,8 @@ export class Dialog {
             const p = this.parentDialog;
             CirSim.dialogShowing = (p && p.isShowing()) ? p : null;
         }
-        document.body.removeChild(this.dialogEl);
+        if (this.dialogEl.isConnected)
+            document.body.removeChild(this.dialogEl);
     }
 
     // true if this node is inside the dialog

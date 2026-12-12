@@ -24,6 +24,7 @@ import { EditInfo } from "./EditInfo";
 import { EditDialog } from "./EditDialog";
 import { Adjustable } from "./Adjustable";
 import { Checkbox } from "./Checkbox";
+import { Locale } from "./Locale";
 
 export class SliderDialog extends Dialog {
     elm: CircuitElm;
@@ -48,7 +49,7 @@ export class SliderDialog extends Dialog {
         this.dialogEl.style.minWidth = "300px";
 
         const title = document.createElement("div");
-        title.textContent = "Add Sliders";
+        title.textContent = Locale.LS("Add Sliders");
         title.style.fontWeight = "bold";
         title.style.marginBottom = "8px";
         this.dialogEl.appendChild(title);
@@ -63,15 +64,15 @@ export class SliderDialog extends Dialog {
         this.hp.style.marginTop = "8px";
 
         const applyButton = document.createElement("button");
-        applyButton.textContent = "Apply";
+        applyButton.textContent = Locale.LS("Apply");
         applyButton.addEventListener("click", () => { this.apply(); });
 
         const okButton = document.createElement("button");
-        okButton.textContent = "OK";
+        okButton.textContent = Locale.LS("OK");
         okButton.addEventListener("click", () => { this.apply(); this.closeDialog(); });
 
         const cancelButton = document.createElement("button");
-        cancelButton.textContent = "Cancel";
+        cancelButton.textContent = Locale.LS("Cancel");
         cancelButton.addEventListener("click", () => { this.closeDialog(); });
 
         const leftBtns = document.createElement("span");
@@ -111,7 +112,7 @@ export class SliderDialog extends Dialog {
             cbLabel.style.alignItems = "center";
             cbLabel.style.gap = "4px";
             cbLabel.appendChild(cbEl);
-            cbLabel.appendChild(document.createTextNode(name));
+            cbLabel.appendChild(document.createTextNode(Locale.LS(name)));
             // store checkbox element on EditInfo for apply()
             if (ei.checkbox == null)
                 ei.checkbox = new Checkbox(name, adj != null);
@@ -123,7 +124,7 @@ export class SliderDialog extends Dialog {
                     // choice for slider sharing
                     const sel = document.createElement("select");
                     const opt0 = document.createElement("option");
-                    opt0.textContent = "New Slider";
+                    opt0.textContent = Locale.LS("New Slider");
                     sel.appendChild(opt0);
                     let ct = 0;
                     for (let j = 0; j !== this.sim.adjustables.length; j++) {
@@ -135,7 +136,7 @@ export class SliderDialog extends Dialog {
                         if (adji === adj)
                             continue;
                         const opt = document.createElement("option");
-                        opt.textContent = "Share Slider: " + adji.sliderText;
+                        opt.textContent = Locale.LS("Share Slider: ") + Locale.LS(adji.sliderText);
                         sel.appendChild(opt);
                         ct++;
                         if (adji === adj.sharedSlider)
@@ -181,14 +182,14 @@ export class SliderDialog extends Dialog {
                 logLabel.style.alignItems = "center";
                 logLabel.style.gap = "4px";
                 logLabel.appendChild(logCbEl);
-                logLabel.appendChild(document.createTextNode("Logarithmic"));
+                logLabel.appendChild(document.createTextNode(Locale.LS("Logarithmic")));
                 row.appendChild(logLabel);
 
                 if (adj.sharedSlider == null) {
                     row.appendChild(this.makeLabel("Label"));
                     const labelBox = document.createElement("input");
                     labelBox.type = "text";
-                    labelBox.value = adj.sliderText;
+                    labelBox.value = Locale.LS(adj.sliderText);
                     labelBox.style.width = "100%";
                     ei.labelBox = labelBox;
                     row.appendChild(labelBox);
@@ -203,7 +204,7 @@ export class SliderDialog extends Dialog {
 
     private makeLabel(text: string): HTMLElement {
         const el = document.createElement("div");
-        el.textContent = text;
+        el.textContent = Locale.LS(text);
         el.style.marginTop = "4px";
         el.style.fontSize = "0.9em";
         return el;
