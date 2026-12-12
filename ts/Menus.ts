@@ -23,6 +23,7 @@ import { CirSim } from "./CirSim";
 import { Locale } from "./Locale";
 import { CommandPaletteRegistry } from "./CommandPaletteRegistry";
 import { moduleBaseURL } from "./ModuleBase";
+import { clampToVisible, visibleViewport } from "./Viewport";
 
 // ---- State classes used by UIManager ----
 
@@ -107,6 +108,40 @@ export class MenuItem {
 }
 
 // ---- Internal menu-building helpers ----
+
+// Put a submenu next to the item that opened it, inside the window.  Nested menus are
+// position:fixed (see style.css) so the panel that holds them -- a long submenu caps its
+// height and scrolls -- cannot clip them: that clipping is what made a third-level menu come
+// out blank on a desktop, and it is what made the panel scroll sideways.  A menu that would
+// run off the right edge opens leftwards instead.
+function placeSubmenu(li: HTMLElement): void {
+    const sub = li.querySelector(':scope > .menuDropdown') as HTMLElement | null;
+    if (sub == null || !li.classList.contains('open'))
+        return;
+    // The phone layout expands a submenu inline inside its parent item, right below the row
+    // that was tapped, so there is nothing to place.  Scrolling it into view here would move
+    // the rows under the finger between touchstart and the click that follows, and that click
+    // would land on whichever row slid into place.
+    if (getComputedStyle(sub).position !== 'fixed')
+        return;
+    const r = li.getBoundingClientRect();
+    const w = sub.offsetWidth;
+    const h = sub.offsetHeight;
+    const vp = visibleViewport();
+    const gap = 6;
+    let left = r.right + gap;
+    if (left + w > vp.left + vp.width - 4)
+        left = r.left - w - gap;
+    const pos = clampToVisible(left, r.top - 6, w, h, 4);
+    sub.style.left = pos.left + 'px';
+    sub.style.top = pos.top + 'px';
+}
+
+// Keep every open submenu where it belongs when the window moves under it.
+function repositionSubmenus(): void {
+    for (const li of Array.from(document.querySelectorAll('li.hasSubmenu.open')))
+        placeSubmenu(li as HTMLElement);
+}
 
 function closeAllMenus(): void {
     document.querySelectorAll('.gwt-MenuItem.open, .topMenuItem.open, li.hasSubmenu.open').forEach(el => el.classList.remove('open'));
@@ -217,6 +252,9 @@ export class Menu {
             for (const sib of Array.from(this.ul.children))
                 if (sib !== li) sib.classList.remove('open');
             li.classList.add('open');
+            // placed after the class lands: the submenu is display:none until then, so it has
+            // no size to measure while it is shut
+            placeSubmenu(li);
         };
         li.addEventListener('mouseover', e => { e.stopPropagation(); openThis(); });
         // stopPropagation here (and on the click below) keeps the document-level "tap
@@ -523,6 +561,19 @@ export class Menus {
         // that doesn't also trigger this and immediately close what it just opened.
         document.addEventListener('click', () => closeAllMenus());
         document.addEventListener('touchstart', () => closeAllMenus(), { passive: true });
+
+        // Hovering an item is what opens its submenu on a desktop (the item's own mouseover
+        // adds .open), and a submenu has to be measured after that to be placed: this runs on
+        // the way back up the tree, so the class is already there.
+        document.addEventListener('mouseover', (e) => {
+            const li = (e.target as HTMLElement | null)?.closest?.('li.hasSubmenu') as HTMLElement | null;
+            if (li != null)
+                placeSubmenu(li);
+        });
+        window.addEventListener('resize', () => repositionSubmenus());
+        // the menu panel scrolls; a fixed submenu would otherwise stay behind where its item
+        // used to be
+        document.addEventListener('scroll', () => repositionSubmenus(), true);
     }
 
     // this is called twice, once for the Draw menu, once for the right mouse popup menu
