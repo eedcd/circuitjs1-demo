@@ -38,13 +38,13 @@ export class SubcircuitBar {
         this.element = document.createElement('div');
         this.element.className = 'subcircuitBar';
         const style = this.element.style;
-        style.background = 'rgba(248,248,248,0.85)';
+        style.background = 'rgba(26,33,41,0.85)';
         style.position = 'absolute';
         // no z-index so menu popups (added later in DOM) stack above us
         style.padding = '4px';
         style.paddingLeft = '8px';
         style.paddingRight = '8px';
-        style.borderBottom = '1px solid #ccc';
+        style.borderBottom = '1px solid var(--border)';
         style.pointerEvents = 'auto';
         style.boxSizing = 'border-box';
         style.whiteSpace = 'nowrap';
@@ -115,7 +115,7 @@ export class SubcircuitBar {
 
     private styleLabel(el: HTMLElement): void {
         el.style.fontSize = '14px';
-        el.style.color = '#333';
+        el.style.color = 'var(--text)';
         el.style.paddingRight = '10px';
     }
 

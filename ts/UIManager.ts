@@ -39,11 +39,16 @@ import { KeyNames } from "./KeyNames";
 import { ScrollValuePopup } from "./ScrollValuePopup";
 import { Toolbar } from "./Toolbar";
 import { SubcircuitBar } from "./SubcircuitBar";
+import { PartPuck } from "./PartPuck";
 import { MyCommand } from "./MyCommand";
 import { parseIntStrict, parseFloatStrict } from "./NumberParse";
 import { CommandPaletteRegistry } from "./CommandPaletteRegistry";
 import { EditDialog } from "./EditDialog";
 import { ComponentSearch } from "./ComponentSearch";
+import {
+    clampToVisible, isCoarsePointer, isCompactLayout, layoutViewport, safeAreaInsets,
+    sidebarWidthFor, toolbarHeightFor,
+} from "./Viewport";
 
 // GWT KeyCodes equivalents
 const KEY_BACKSPACE = 8;
@@ -55,15 +60,19 @@ const KEY_LEFT      = 37;
 const KEY_RIGHT     = 39;
 const KEY_UP        = 38;
 const KEY_DOWN      = 40;
-const KEY_A = 65, KEY_C = 67, KEY_D = 68, KEY_N = 78;
+const KEY_A = 65, KEY_C = 67, KEY_D = 68, KEY_F = 70, KEY_N = 78;
 const KEY_O = 79, KEY_P = 80, KEY_S = 83, KEY_V = 86;
 const KEY_X = 88, KEY_Y = 89, KEY_Z = 90;
 
 export class Scrollbar {
     static readonly HORIZONTAL = 1;
     private static readonly HMARGIN    = 2;
-    private static readonly SCROLLHEIGHT = 14;
+    // a finger needs a taller slider than a mouse pointer
+    private static SCROLLHEIGHT = 14;
     private static readonly BARMARGIN  = 3;
+    // every slider, so a layout change can resize them all; elements create their own sliders
+    // as they are built, long after the layout code has run
+    private static instances: Scrollbar[] = [];
 
     element: HTMLCanvasElement;
     private g: CanvasRenderingContext2D;
@@ -79,7 +88,7 @@ export class Scrollbar {
 
     constructor(orientation: number, value: number, visible: number, min: number, max: number,
                 cmd?: () => void, elm?: any) {
-        this.vpw = UIManager.VERTICALPANELWIDTH;
+        this.vpw = Scrollbar.contentWidth(UIManager.VERTICALPANELWIDTH);
         this.min = min;
         this.max = max - 1;
         this.val = value;
@@ -87,14 +96,12 @@ export class Scrollbar {
         if (elm)  this.attachedElm = elm;
 
         const can = document.createElement('canvas');
-        can.width  = this.vpw;
-        can.height = Scrollbar.SCROLLHEIGHT;
-        can.style.width   = this.vpw + 'px';
-        can.style.height  = Scrollbar.SCROLLHEIGHT + 'px';
         can.style.display = 'block';
         can.style.cursor  = 'default';
+        can.style.touchAction = 'none';
         this.element = can;
         this.g = can.getContext('2d')!;
+        Scrollbar.instances.push(this);
 
         can.addEventListener('mousedown', (e) => {
             e.preventDefault();
@@ -188,6 +195,47 @@ export class Scrollbar {
         return this.snapToStep(Math.round(v));
     }
 
+    // The sidebar width changes when the window is resized or a phone is rotated, and the
+    // canvas has to follow: it was sized once at construction, so it used to keep its startup
+    // width and get clipped (or leave a gap) afterwards.
+    // a slider spans the sidebar's content box, not its border box
+    static contentWidth(panelWidth: number): number {
+        return Math.max(1, panelWidth - 2 * UIManager.SIDEBAR_GUTTER);
+    }
+
+    setWidth(vpw: number): void {
+        vpw = Scrollbar.contentWidth(vpw);
+        if (vpw === this.vpw)
+            return;
+        this.vpw = vpw;
+        this.draw();
+    }
+
+    static resizeAll(vpw: number): void {
+        for (const s of Scrollbar.instances)
+            s.setWidth(vpw);
+    }
+
+    // a touch screen gets a taller slider so it can be hit with a finger
+    static useTouchSize(coarse: boolean): void {
+        Scrollbar.SCROLLHEIGHT = coarse ? 26 : 14;
+        for (const s of Scrollbar.instances)
+            s.draw();
+    }
+
+    // the canvas backing store follows the device pixel ratio, so a slider is sharp on a
+    // retina phone instead of being drawn at one device pixel per CSS pixel
+    private applyCanvasSize(): void {
+        const scale = UIManager.devicePixelRatio();
+        const w = Math.max(1, Math.round(this.vpw * scale));
+        const h = Math.max(1, Math.round(Scrollbar.SCROLLHEIGHT * scale));
+        if (this.element.width !== w)  this.element.width  = w;
+        if (this.element.height !== h) this.element.height = h;
+        this.element.style.width  = this.vpw + 'px';
+        this.element.style.height = Scrollbar.SCROLLHEIGHT + 'px';
+        this.g.setTransform(scale, 0, 0, scale, 0, 0);
+    }
+
     private snapToStep(v: number): number {
         if (this.stepSize > 0) {
             v = Math.round((v - this.min) / this.stepSize) * this.stepSize + this.min;
@@ -199,16 +247,23 @@ export class Scrollbar {
     setStepSize(step: number): void { this.stepSize = step; }
 
     draw(): void {
+        this.applyCanvasSize();
         const g = this.g;
         const vpw = this.vpw;
         const sh  = Scrollbar.SCROLLHEIGHT;
         const hm  = Scrollbar.HMARGIN;
         const bm  = Scrollbar.BARMARGIN;
 
-        g.fillStyle = '#ffffff';
+        // the slider is drawn on the canvas, so it follows the canvas: black page colours
+        // unless the printable view has flipped the canvas to white
+        const printable = CirSim.theApp?.menus?.printableCheckItem?.getState() ?? false;
+        const accent = printable ? '#2563eb' : '#4d8dff';
+
+        g.fillStyle = printable ? '#f6f8fb' : '#141a22';
         g.fillRect(0, 0, vpw, sh);
 
-        g.strokeStyle = this.enabled ? '#000000' : 'lightgrey';
+        g.strokeStyle = this.enabled ? (printable ? '#64748b' : '#94a3b8')
+                                     : (printable ? '#cbd5e1' : '#3a4552');
         g.lineWidth = 1.0;
 
         // left arrow
@@ -223,8 +278,8 @@ export class Scrollbar {
         g.stroke();
 
         if (this.enabled) {
-            // grey track
-            g.strokeStyle = 'grey';
+            // light track
+            g.strokeStyle = printable ? '#dbe3ee' : '#2b3441';
             g.lineWidth = 5.0;
             g.beginPath();
             g.moveTo(hm + sh + bm, sh / 2);
@@ -234,18 +289,18 @@ export class Scrollbar {
             const p = hm + sh + bm +
                 (vpw - 2 * (hm + sh + bm)) * (this.val - this.min) / (this.max - this.min);
 
-            // red (or highlight) filled portion
+            // accent-blue (or highlight) filled portion
             g.strokeStyle = (this.attachedElm?.needsHighlight())
-                ? (CircuitElm.selectColor?.getHexValue() ?? 'red') : 'red';
+                ? (CircuitElm.selectColor?.getHexValue() ?? accent) : accent;
             g.beginPath();
             g.moveTo(hm + sh + bm, sh / 2);
             g.lineTo(p, sh / 2);
             g.stroke();
 
-            // handle: white fill with black border
-            g.strokeStyle = '#000000';
+            // handle: bright fill with accent border
+            g.strokeStyle = accent;
             g.lineWidth = 1.0;
-            g.fillStyle = '#ffffff';
+            g.fillStyle = printable ? '#ffffff' : '#dbe3ee';
             g.fillRect(p - 2, 2, 5, sh - 4);
             g.strokeRect(p - 2, 2, 5, sh - 4);
         }
@@ -483,11 +538,13 @@ export class UIManager {
     needsRepaint: boolean = false;
     hideInfoBox: boolean = false;
     hideMenu: boolean = false;
+    hideSidebar: boolean = false;
     lastCursorStyle: string | null = null;
 
     toolbar: Toolbar;
     componentSearch: ComponentSearch | null = null;
     subcircuitBar: SubcircuitBar;
+    partPuck: PartPuck | null = null;
 
     layoutPanel: HTMLElement;
     verticalPanel: HTMLElement;
@@ -513,8 +570,13 @@ export class UIManager {
     lastDevicePixelRatio: number = 0;
 
     static readonly MENUBARHEIGHT = 30;
-    static readonly TOOLBARHEIGHT = 40;
+    // the icon toolbar is taller on a touch screen, so its height is a variable
+    static TOOLBARHEIGHT = 40;
     static VERTICALPANELWIDTH = 166; // default
+    // the sidebar keeps this margin on both sides.  The sliders and the spacer iframe are sized
+    // in pixels rather than by layout, so they take the gutters off themselves (see
+    // Scrollbar.contentWidth() and the iFrame widths below).
+    static SIDEBAR_GUTTER = 10;
     lastResizeTime: number = 0;
 
     // For tracking shift double-tap to open the command palette (see onKeyDown/onKeyUp).
@@ -592,7 +654,9 @@ export class UIManager {
         // build main layout container
         this.layoutPanel = document.createElement('div');
         this.layoutPanel.className = 'layoutPanel';
-        this.layoutPanel.style.cssText = 'position:absolute;inset:0;overflow:hidden;';
+        // the box is inset to the safe area in updateLayoutMetrics()
+        this.layoutPanel.style.cssText =
+            'position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;';
 
         this.app.ui = this;
         this.app.menus = this.menus = new Menus(this.app);
@@ -605,16 +669,19 @@ export class UIManager {
 
         this.menus.recoverItem.setEnabled(this.app.recovery != null);
 
-        const width = window.innerWidth;
-        UIManager.VERTICALPANELWIDTH = Math.floor(width / 5);
-        if (UIManager.VERTICALPANELWIDTH > 166) UIManager.VERTICALPANELWIDTH = 166;
-        if (UIManager.VERTICALPANELWIDTH < 128) UIManager.VERTICALPANELWIDTH = 128;
+        // The sidebar takes a fifth of the window (see sidebarWidthFor).  This is only the
+        // starting value: updateLayoutMetrics() recomputes it whenever the window changes size,
+        // so rotating a phone re-fits the layout instead of keeping the startup width.
+        UIManager.VERTICALPANELWIDTH = sidebarWidthFor(layoutViewport().width);
+        UIManager.TOOLBARHEIGHT = toolbarHeightFor(isCoarsePointer());
+        Scrollbar.useTouchSize(isCoarsePointer());
 
         this.verticalPanel = document.createElement('div');
         this.verticalPanel.className = 'verticalPanel';
         this.verticalPanel.id = 'painel';
         this.verticalPanel.style.cssText =
-            `position:absolute;top:${UIManager.MENUBARHEIGHT}px;right:0;bottom:0;width:${UIManager.VERTICALPANELWIDTH}px;overflow-x:hidden;overflow-y:auto;`;
+            `position:absolute;top:${UIManager.MENUBARHEIGHT}px;right:0;bottom:0;width:${UIManager.VERTICALPANELWIDTH}px;overflow-x:hidden;overflow-y:auto;` +
+            `box-sizing:border-box;padding:0 ${UIManager.SIDEBAR_GUTTER}px;`;
 
         // mobile hamburger-style checkbox toggles for sidebar and top panel
         const sidePanelCheckbox = document.createElement('input');
@@ -633,10 +700,13 @@ export class UIManager {
         topPanelCheckboxLabel.className = 'toptriggerlabel';
         topPanelCheckboxLabel.setAttribute('for', 'toptrigger');
 
-        // make buttons side by side if there's room
-        this.buttonPanel = (UIManager.VERTICALPANELWIDTH === 166)
-            ? Object.assign(document.createElement('div'), { style: { display: 'flex', flexDirection: 'row' } })
-            : Object.assign(document.createElement('div'), { style: { display: 'flex', flexDirection: 'column' } });
+        // make buttons side by side if there's room.  Assigning an object to element.style does
+        // nothing (it is put-forwarded to cssText), so the properties are set one by one.
+        this.buttonPanel = document.createElement('div');
+        this.buttonPanel.style.display = 'flex';
+        this.buttonPanel.style.gap = '6px';
+        this.buttonPanel.style.padding = '6px 0 2px';
+        this.updateButtonPanelDirection();
 
         this.menus.pasteItem.setEnabled(false);
 
@@ -705,6 +775,7 @@ export class UIManager {
         const menuBar = this.menus.menuBar;
         const vpw = hideSidebar ? 0 : UIManager.VERTICALPANELWIDTH;
         const mbh = this.hideMenu ? 0 : UIManager.MENUBARHEIGHT;
+        this.hideSidebar = hideSidebar;
         if (hideSidebar) UIManager.VERTICALPANELWIDTH = 0;
 
         if (!this.hideMenu) {
@@ -744,19 +815,32 @@ export class UIManager {
         this.cv.style.cssText = 'position:absolute;';
         this.canvasWrapper.appendChild(this.cv);
 
-        window.addEventListener('resize', () => {
-            // canvas hasn't been laid out yet, so we can't recenter here
-            this.lastResizeTime = Date.now();
-            this.repaint();
-        });
+        window.addEventListener('resize', () => this.onWindowResize());
+        // a rotation changes the usable width, and on some browsers it does not fire 'resize'
+        window.addEventListener('orientationchange', () => this.onWindowResize());
+        // a phone's on-screen keyboard and URL bar change the visual viewport without resizing
+        // the window; the canvas deliberately keeps its size (see layoutViewport), but popups
+        // and dialogs are clamped to the smaller visible area, so they are re-checked here
+        const visualViewport = (window as any).visualViewport;
+        if (visualViewport != null)
+            visualViewport.addEventListener('resize', () => this.repaint());
 
         this.cvcontext = this.cv.getContext('2d')!;
         this.app.scopeManager = this.scopeManager = new ScopeManager(this.app);
 
+        // inside the layout panel, so the safe-area padding (notch, rounded corners) applies
+        // to it the same way it does to the menu bar and the toolbar
         this.subcircuitBar = new SubcircuitBar();
-        document.body.appendChild(this.subcircuitBar.element);
+        this.layoutPanel.appendChild(this.subcircuitBar.element);
 
-        this.setToolbar(); // calls setCanvasSize()
+        // floating parts dial: tap for select mode, hold for the radial part picker.
+        // Added after the canvas so it paints on top of it without a z-index war.
+        this.partPuck = new PartPuck();
+        this.partPuck.mount(this.layoutPanel);
+
+        // full layout pass: safe-area box, sidebar width/offset, toolbar height, then the
+        // canvas size (setToolbar() calls setCanvasSize())
+        this.updateLayoutMetrics();
         this.verticalPanel.appendChild(this.buttonPanel);
 
         this.resetButton = document.createElement('button');
@@ -766,7 +850,7 @@ export class UIManager {
         this.buttonPanel.appendChild(this.resetButton);
 
         this.runStopButton = document.createElement('button');
-        this.runStopButton.innerHTML = '<strong>RUN</strong>&nbsp;/&nbsp;Stop';
+        this.runStopButton.innerHTML = Locale.LS('<strong>RUN</strong>&nbsp;/&nbsp;Stop');
         this.runStopButton.className = 'topButton';
         this.runStopButton.addEventListener('click', () => this.setSimRunning(!this.simIsRunning()));
         this.buttonPanel.appendChild(this.runStopButton);
@@ -843,7 +927,7 @@ export class UIManager {
 
         this.iFrame = document.createElement('iframe');
         this.iFrame.src = 'iframe.html';
-        this.iFrame.style.width = UIManager.VERTICALPANELWIDTH + 'px';
+        this.iFrame.style.width = (UIManager.VERTICALPANELWIDTH - 2 * UIManager.SIDEBAR_GUTTER) + 'px';
         this.iFrame.style.height = '100px';
         this.iFrame.scrolling = 'no';
         this.verticalPanel.appendChild(this.iFrame);
@@ -878,9 +962,87 @@ export class UIManager {
 
     // ---- Canvas/Layout ----
 
+    // Re-measure everything that depends on the window size.  Called at startup and on every
+    // resize/rotation: the sidebar width, the toolbar height and the toolbar height constant
+    // used by the canvas math all follow the window, instead of being frozen at startup.
+    updateLayoutMetrics(): void {
+        if (this.menus == null)
+            return;
+        const vp = layoutViewport();
+        const coarse = isCoarsePointer();
+        UIManager.TOOLBARHEIGHT = toolbarHeightFor(coarse);
+        Scrollbar.useTouchSize(coarse);
+
+        const width = this.hideSidebar ? 0 : sidebarWidthFor(vp.width);
+        if (width !== UIManager.VERTICALPANELWIDTH) {
+            UIManager.VERTICALPANELWIDTH = width;
+            Scrollbar.resizeAll(width);
+        }
+
+        const mbh = this.hideMenu ? 0 : UIManager.MENUBARHEIGHT;
+        const vpw = UIManager.VERTICALPANELWIDTH;
+        const tbh = UIManager.TOOLBARHEIGHT;
+        const toolbarShowing = this.menus.toolbarCheckItem.getState();
+
+        // keep the whole layout inside the safe area (notch, rounded corners, home
+        // indicator).  layoutViewport() already subtracts these insets, so the panel is
+        // moved rather than padded -- absolute children ignore padding but follow the box.
+        const insets = safeAreaInsets();
+        // Fixed-positioned popups (the phone menu list, the component search results) are
+        // anchored to the window, not to the layout panel, so they need the insets as
+        // numbers in the stylesheet as well.
+        const rootStyle = document.documentElement.style;
+        rootStyle.setProperty('--safe-top', insets.top + 'px');
+        rootStyle.setProperty('--safe-right', insets.right + 'px');
+        rootStyle.setProperty('--safe-bottom', insets.bottom + 'px');
+        rootStyle.setProperty('--safe-left', insets.left + 'px');
+        const panelStyle = this.layoutPanel.style;
+        panelStyle.top    = insets.top + 'px';
+        panelStyle.right  = insets.right + 'px';
+        panelStyle.bottom = insets.bottom + 'px';
+        panelStyle.left   = insets.left + 'px';
+        // the sidebar top follows the toolbar; setToolbar() below owns that
+        if (this.verticalPanel)
+            this.verticalPanel.style.width = vpw + 'px';
+        if (this.iFrame)
+            this.iFrame.style.width = Math.max(1, vpw - 2 * UIManager.SIDEBAR_GUTTER) + 'px';
+        if (this.toolbar) {
+            this.toolbar.element.style.top = mbh + 'px';
+            this.toolbar.element.style.right = vpw + 'px';
+            this.toolbar.element.style.height = tbh + 'px';
+            // A phone cannot fit every icon: let the strip scroll sideways instead of
+            // clipping the last buttons where nothing can reach them.
+            this.toolbar.element.style.overflowX = coarse ? 'auto' : 'hidden';
+            this.toolbar.element.style.overflowY = 'hidden';
+        }
+        this.updateButtonPanelDirection();
+        // setToolbar() is the one that knows whether the toolbar is showing: it leaves the gap
+        // for it only when it is, and then resizes the canvas to the space that is left
+        this.setToolbar();
+    }
+
+    private onWindowResize(): void {
+        // canvas hasn't been laid out yet, so we can't recenter here
+        this.lastResizeTime = Date.now();
+        this.updateLayoutMetrics();
+        this.repaint();
+    }
+
+    // the sidebar is wide enough for a row of buttons only in the desktop layout
+    private updateButtonPanelDirection(): void {
+        if (this.buttonPanel == null)
+            return;
+        const row = UIManager.VERTICALPANELWIDTH >= 166;
+        this.buttonPanel.style.flexDirection = row ? 'row' : 'column';
+        this.buttonPanel.style.flexWrap = row ? 'wrap' : 'nowrap';
+        // stacked buttons share the sidebar width, a row keeps each one at its natural size
+        this.buttonPanel.style.alignItems = row ? 'center' : 'stretch';
+    }
+
     checkCanvasSize(): void {
-        let expectedWidth  = window.innerWidth;
-        let expectedHeight = window.innerHeight;
+        const vp = layoutViewport();
+        let expectedWidth  = vp.width;
+        let expectedHeight = vp.height;
         expectedHeight -= (this.hideMenu ? 0 : UIManager.MENUBARHEIGHT);
         if (!this.app.isMobile(this.sidePanelCheckboxLabel))
             expectedWidth -= UIManager.VERTICALPANELWIDTH;
@@ -894,8 +1056,9 @@ export class UIManager {
     }
 
     setCanvasSize(): void {
-        let width  = window.innerWidth;
-        let height = window.innerHeight;
+        const vp = layoutViewport();
+        let width  = vp.width;
+        let height = vp.height;
         height -= (this.hideMenu ? 0 : UIManager.MENUBARHEIGHT);
 
         if (!this.app.isMobile(this.sidePanelCheckboxLabel))
@@ -924,6 +1087,11 @@ export class UIManager {
                 (this.menus.toolbarCheckItem.getState() ? UIManager.TOOLBARHEIGHT : 0);
             this.subcircuitBar.updatePosition(0, barTop, width);
         }
+
+        // the puck floats over the canvas, so it has to be pulled back inside the space
+        // that is left whenever the sidebar, the toolbar or the window changes size
+        if (this.partPuck)
+            this.partPuck.updatePosition();
 
         // center circuit if we have no transform, or if a resize happened in the last second
         if (this.app.transform[0] === 0 || (Date.now() - this.lastResizeTime < 1000))
@@ -1018,12 +1186,12 @@ export class UIManager {
             if (this.app.stopMessage != null)
                 return;
             this.app.simRunning = true;
-            this.runStopButton.innerHTML = '<strong>RUN</strong>&nbsp;/&nbsp;Stop';
+            this.runStopButton.innerHTML = Locale.LS('<strong>RUN</strong>&nbsp;/&nbsp;Stop');
             this.runStopButton.className = 'topButton';
             this.app.timer.scheduleRepeating(this.app.FASTTIMER);
         } else {
             this.app.simRunning = false;
-            this.runStopButton.innerHTML = 'Run&nbsp;/&nbsp;<strong>STOP</strong>';
+            this.runStopButton.innerHTML = Locale.LS('Run&nbsp;/&nbsp;<strong>STOP</strong>');
             this.runStopButton.className = 'topButton-red';
             this.app.timer.cancel();
             this.repaint();
@@ -1466,7 +1634,7 @@ export class UIManager {
             if (this.app.railsWithoutGround)
                 info[i++] = Locale.LS("no ground node!");
             if (this.app.savedFlag)
-                info[i++] = "(saved)";
+                info[i++] = Locale.LS("(saved)");
 
             const ybase = this.app.circuitArea.height - h;
             for (i = 0; info[i] != null; i++)
@@ -1524,15 +1692,11 @@ export class UIManager {
         document.body.appendChild(content);
         this.contextPanel = content;
 
-        // clamp to viewport
-        const w = content.offsetWidth;
-        const h = content.offsetHeight;
-        const clampedX = Math.max(0, Math.min(clientX, window.innerWidth  - w));
-        const clampedY = Math.max(0, Math.min(clientY, window.innerHeight - h));
-        if (clampedX !== clientX || clampedY !== clientY) {
-            content.style.left = clampedX + 'px';
-            content.style.top  = clampedY + 'px';
-        }
+        // keep the menu inside what the user can actually see (the visible viewport is
+        // smaller than the window while a phone's URL bar or keyboard is showing)
+        const pos = clampToVisible(clientX, clientY, content.offsetWidth, content.offsetHeight, 4);
+        content.style.left = pos.left + 'px';
+        content.style.top  = pos.top + 'px';
 
         // close on outside click
         const close = (evt: MouseEvent) => {
@@ -1551,11 +1715,19 @@ export class UIManager {
     setToolbar(): void {
         const showing = this.menus.toolbarCheckItem.getState();
         this.toolbar.element.style.display = showing ? 'flex' : 'none';
-        if (this.canvasWrapper) {
-            const mbh = this.hideMenu ? 0 : UIManager.MENUBARHEIGHT;
-            const tbh = showing ? UIManager.TOOLBARHEIGHT : 0;
+        const mbh = this.hideMenu ? 0 : UIManager.MENUBARHEIGHT;
+        const tbh = showing ? UIManager.TOOLBARHEIGHT : 0;
+        if (this.canvasWrapper)
             this.canvasWrapper.style.top = (mbh + tbh) + 'px';
-        }
+        // On a phone the toolbar runs the full width and the sidebar slides over the canvas, so
+        // the sidebar has to start below it; otherwise its first controls sit under the icons.
+        // This lives here rather than in updateLayoutMetrics() because toggling the toolbar
+        // calls setToolbar() and nothing else.
+        const panelTop = mbh + ((isCompactLayout() && showing) ? UIManager.TOOLBARHEIGHT : 0);
+        if (this.verticalPanel)
+            this.verticalPanel.style.top = panelTop + 'px';
+        if (this.sidePanelCheckboxLabel)
+            this.sidePanelCheckboxLabel.style.top = (panelTop + 8) + 'px';
         this.setCanvasSize();
     }
 
@@ -1887,6 +2059,13 @@ export class UIManager {
             if (code === KEY_Y) { this.app.commands.menuPerformed("key", "redo");              e.preventDefault(); }
             if (code === KEY_D) { this.app.commands.menuPerformed("key", "duplicate");         e.preventDefault(); }
             if (code === KEY_A) { this.app.commands.menuPerformed("key", "selectAll");         e.preventDefault(); }
+            // Ctrl/Cmd-F jumps to the component search box instead of the browser's find bar
+            if (code === KEY_F) {
+                if (this.componentSearch != null) {
+                    this.componentSearch.focus();
+                    e.preventDefault();
+                }
+            }
             if (code === KEY_P) { this.app.commands.menuPerformed("key", "print");             e.preventDefault(); }
             if (code === KEY_N && (CirSim as any).isElectron()) {
                 this.app.commands.menuPerformed("key", "newwindow");
@@ -2084,10 +2263,11 @@ export class UIManager {
 
     setCircuitTitle(s: string | null): void {
         this.titleLabel.textContent = s == null ? null : s.replace(/_/g, "_​");
+        const baseTitle = Locale.LS(CirSim.baseTitle);
         if (s != null && s.length > 0)
-            document.title = s + " - " + CirSim.baseTitle;
+            document.title = s + " - " + baseTitle;
         else
-            document.title = CirSim.baseTitle;
+            document.title = baseTitle;
     }
 
     allowSave(b: boolean): void {
@@ -2185,7 +2365,7 @@ export class UIManager {
             if (child.className.includes('topSpace'))
                 cumheight += 12;
         }
-        let ih = window.innerHeight - (this.hideMenu ? 0 : UIManager.MENUBARHEIGHT) - cumheight;
+        let ih = layoutViewport().height - (this.hideMenu ? 0 : UIManager.MENUBARHEIGHT) - cumheight;
         if (ih < 0) ih = 0;
         this.iFrame.style.height = ih + 'px';
     }
