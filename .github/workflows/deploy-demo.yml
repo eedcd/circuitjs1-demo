@@ -1,0 +1,94 @@
+name: Deploy demo to GitHub Pages
+
+# Builds the TypeScript app and publishes it as the live demo. The demo's entry
+# point is circuitjs.html, so the site root gets a redirect to it as well (GitHub
+# Pages has no way to set a custom index file).
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# one deploy at a time; a newer push supersedes an in-flight one
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ts/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ts
+        run: npm ci
+
+      # Mark this build as the demo with its build time, so the running copy can be
+      # told apart from a release. Only the checked-out copy is changed.
+      - name: Mark version as demo with build time
+        working-directory: ts
+        run: |
+          BUILT=$(date -u '+%Y-%m-%d %H:%M UTC')
+          sed -E -i "s/(versionString: string = \"[^\"]*)\"/\1 (demo $BUILT)\"/" CirSim.ts
+          grep 'versionString: string = ".* (demo .*)"' CirSim.ts
+
+      - name: Build
+        working-directory: ts
+        run: npm run build
+
+      # ts/dist already is the site: circuitjs.html, its chunks under circuitjs/,
+      # and the circuits, locale and image assets copied in beside them.
+      - name: Assemble site
+        run: |
+          rm -rf site
+          mkdir -p site
+          cp -r ts/dist/. site/
+          # the demo root is circuitjs.html; GitHub Pages only serves index.html
+          cat > site/index.html <<'EOF'
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8">
+            <meta http-equiv="refresh" content="0; url=circuitjs.html">
+            <title>CircuitJS</title>
+          </head>
+          <body>
+            <a href="circuitjs.html">CircuitJS</a>
+          </body>
+          </html>
+          EOF
+          # Pages runs Jekyll unless told not to, which drops files starting with _
+          touch site/.nojekyll
+          ls site | head -20
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
