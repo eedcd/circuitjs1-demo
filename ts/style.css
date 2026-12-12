@@ -338,14 +338,23 @@ td.gwt-MenuItem.open > .menuDropdown {
 /* Submenu: positioned to the right of its parent item */
 /* the parent panel is drawn with 5px of padding and a 1px border, so a child anchored at
    100% starts inside that frame and covers it.  Step out by exactly that much. */
+/* A nested menu is fixed to the window and placed by Menus.placeSubmenu(), not laid out
+   inside its parent item.  Laid out inside, it was clipped by the parent panel's own
+   overflow (a long submenu caps its height and scrolls), so a third-level menu came out
+   blank, and it made the panel scroll sideways.  Fixed also means a submenu can open
+   leftwards when it would otherwise run off the right edge. */
 .menuDropdown .menuDropdown,
 .elmContextMenu .menuDropdown {
-    top: -6px;
-    left: calc(100% + 8px);
+    position: fixed;
+    top: 0;
+    left: 0;
     /* a long submenu (Digital Chips has dozens of entries) used to run past the bottom of
        the window, where its last items could not be reached at all */
     max-height: min(70vh, 560px);
     overflow-y: auto;
+    /* without this the automatic cross-axis value would be auto too, and a menu that is a
+       few pixels wider than its box would scroll sideways instead of being clamped */
+    overflow-x: hidden;
     overscroll-behavior: contain;
 }
 
@@ -689,7 +698,9 @@ td.gwt-MenuItem.open > .menuDropdown {
         font-weight: normal;
     }
 
-    /* nested submenus expand inline below their parent item (no room to the right) */
+    /* nested submenus expand inline below their parent item (no room to the right).  The
+       panel itself already scrolls vertically, so a deep menu tree reads as one long list
+       and there is never a second scrollbar or a sideways one. */
     .menuDropdown .hasSubmenu {
         flex-wrap: wrap;
     }
@@ -700,6 +711,18 @@ td.gwt-MenuItem.open > .menuDropdown {
         border: none;
         border-top: 1px solid var(--border);
         background: var(--accent-soft);
+        max-height: none;
+        overflow: visible;
+    }
+    /* the phone panel scrolls as a whole; a nested panel must not scroll on its own */
+    td.gwt-MenuItem > .menuDropdown {
+        overflow-x: hidden;
+    }
+    /* the 8px strip that bridges the gap between a submenu and its parent is a hover aid:
+       there is no hover here, the child expands inside the parent, and sticking out past the
+       panel edge is what gave the panel a horizontal scrollbar. */
+    .menuDropdown .hasSubmenu::after {
+        display: none;
     }
 
     /* when sidebar trigger is checked, slide the tab left.  The width mirrors
@@ -1406,6 +1429,16 @@ dialog.circuitDialog button:disabled {
     opacity: 0;
     pointer-events: none;
     transition: opacity .1s linear;
+}
+
+/* The zoom group and its divider are desktop shortcuts: a phone pinches to zoom, and the
+   icon strip is already wider than the screen and has to scroll.  Dropping them here keeps
+   the parts that matter on the first screenful. */
+@media only screen and (max-width: 600px), (pointer: coarse) and (max-height: 520px) {
+    .tbShortcut,
+    .tbShortcutSeparator {
+        display: none;
+    }
 }
 
 /* The knob and its wedges are sized by PartPuck.ts from the panel, which already knows

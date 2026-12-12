@@ -54,11 +54,14 @@ export class Toolbar {
         this.element.appendChild(this.createIconButton("clone", "Duplicate", new MyCommand("edit", "duplicate")));
         this.element.appendChild(this.createIconButton("search", "Find Component/Command...", new MyCommand("edit", "search")));
 
-        this.element.appendChild(this.createSeparator());
+        // The zoom group and the divider that introduces it are desktop shortcuts: a phone
+        // pinches to zoom and has no room for three more icons in a strip that already has to
+        // scroll, so style.css hides both in the phone arrangement.
+        this.element.appendChild(this.createSeparator("tbShortcutSeparator"));
 
-        this.element.appendChild(this.createIconButton("zoom-11", "Zoom 100%", new MyCommand("zoom", "zoom100")));
-        this.element.appendChild(this.createIconButton("zoom-in", "Zoom In", new MyCommand("zoom", "zoomin")));
-        this.element.appendChild(this.createIconButton("zoom-out", "Zoom Out", new MyCommand("zoom", "zoomout")));
+        this.element.appendChild(this.createIconButton("zoom-11", "Zoom 100%", new MyCommand("zoom", "zoom100"), "tbShortcut"));
+        this.element.appendChild(this.createIconButton("zoom-in", "Zoom In", new MyCommand("zoom", "zoomin"), "tbShortcut"));
+        this.element.appendChild(this.createIconButton("zoom-out", "Zoom Out", new MyCommand("zoom", "zoomout"), "tbShortcut"));
 
         this.element.appendChild(this.createSeparator());
 
@@ -102,9 +105,9 @@ export class Toolbar {
     }
 
     // Visual divider between groups of toolbar buttons (styled in style.css)
-    private createSeparator(): HTMLElement {
+    private createSeparator(extraClass?: string): HTMLElement {
         const sep = document.createElement('span');
-        sep.className = 'tbSeparator';
+        sep.className = 'tbSeparator' + (extraClass ? ' ' + extraClass : '');
         return sep;
     }
 
@@ -115,10 +118,11 @@ export class Toolbar {
         return this.createIconButton(icon, app.getLabelTextForClass(cls) ?? cls, new MyCommand("main", cls));
     }
 
-    private createIconButton(iconClass: string, tooltip: string, command: MyCommand): HTMLElement {
+    private createIconButton(iconClass: string, tooltip: string, command: MyCommand,
+                             extraClass?: string): HTMLElement {
         // Create a span to hold the icon
         const iconLabel = document.createElement('span');
-        iconLabel.className = 'tbIcon';
+        iconLabel.className = 'tbIcon' + (extraClass ? ' ' + extraClass : '');
         if (iconClass.startsWith("<svg"))
             iconLabel.innerHTML = this.makeSvg(iconClass, 24);
         else
