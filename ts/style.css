@@ -718,6 +718,11 @@ td.gwt-MenuItem.open > .menuDropdown {
     td.gwt-MenuItem > .menuDropdown {
         overflow-x: hidden;
     }
+    /* Keyboard shortcuts are a desktop aid: there is no keyboard to press on a phone, and
+       the hints only squeezed the labels towards the left edge of a narrow panel. */
+    .shortcutHint {
+        display: none;
+    }
     /* the 8px strip that bridges the gap between a submenu and its parent is a hover aid:
        there is no hover here, the child expands inside the parent, and sticking out past the
        panel edge is what gave the panel a horizontal scrollbar. */
@@ -1431,12 +1436,16 @@ dialog.circuitDialog button:disabled {
     transition: opacity .1s linear;
 }
 
-/* The zoom group and its divider are desktop shortcuts: a phone pinches to zoom, and the
-   icon strip is already wider than the screen and has to scroll.  Dropping them here keeps
-   the parts that matter on the first screenful. */
+/* Two groups of the icon strip are desktop shortcuts.  A phone pinches to zoom, and it
+   reaches the advanced parts (switch, op-amp, transistor, MOSFET, gates) through the Draw
+   menu or the parts dial -- so both groups, and the dividers that introduce them, are
+   dropped here.  What is left is the editing group and the handful of parts a beginner
+   reaches for, which then fit on the first screenful instead of a long sideways scroll. */
 @media only screen and (max-width: 600px), (pointer: coarse) and (max-height: 520px) {
     .tbShortcut,
-    .tbShortcutSeparator {
+    .tbShortcutSeparator,
+    .tbAdvanced,
+    .tbAdvancedSeparator {
         display: none;
     }
 }

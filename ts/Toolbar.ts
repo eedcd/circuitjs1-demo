@@ -77,26 +77,30 @@ export class Toolbar {
         this.element.appendChild(this.createButtonSet(srcInfo));
         this.element.appendChild(this.createIconButtonForClass(this.railIcon, "RailElm"));
 
-        this.element.appendChild(this.createSeparator());
+        // The advanced parts at the right end of the strip (switch, op-amp, transistor,
+        // MOSFET, inverter, gates) are quick-access shortcuts too: a phone scrolls through
+        // the strip one icon at a time and reaches them from the Draw menu or the parts
+        // drawer instead, so style.css drops the whole group there.
+        this.element.appendChild(this.createSeparator("tbAdvancedSeparator"));
 
         const switchInfo = [this.switchIcon, "SwitchElm", this.spdtIcon, "Switch2Elm", this.aswitch1Icon, "AnalogSwitchElm",
                             this.aswitch2Icon, "AnalogSwitch2Elm"];
-        this.element.appendChild(this.createButtonSet(switchInfo));
+        this.element.appendChild(this.createButtonSet(switchInfo, "tbAdvanced"));
 
         const opAmpInfo = [this.opAmpBotIcon, "OpAmpElm", this.opAmpTopIcon, "OpAmpSwapElm"];
-        this.element.appendChild(this.createButtonSet(opAmpInfo));
+        this.element.appendChild(this.createButtonSet(opAmpInfo, "tbAdvanced"));
 
         const transistorInfo = [this.transistorIcon, "NTransistorElm", this.pnpTransistorIcon, "PTransistorElm"];
-        this.element.appendChild(this.createButtonSet(transistorInfo));
+        this.element.appendChild(this.createButtonSet(transistorInfo, "tbAdvanced"));
 
         const fetInfo = [this.fetIcon, "NMosfetElm", this.fetIcon2, "PMosfetElm"];
-        this.element.appendChild(this.createButtonSet(fetInfo));
+        this.element.appendChild(this.createButtonSet(fetInfo, "tbAdvanced"));
 
-        this.element.appendChild(this.createIconButtonForClass(this.inverterIcon, "InverterElm"));
+        this.element.appendChild(this.createIconButtonForClass(this.inverterIcon, "InverterElm", "tbAdvanced"));
         const gateInfo = [this.andIcon, "AndGateElm", this.nandIcon, "NandGateElm",
                           this.orIcon, "OrGateElm", this.norIcon, "NorGateElm", this.xorIcon, "XorGateElm",
                           this.xnorIcon, "XnorGateElm"];
-        this.element.appendChild(this.createButtonSet(gateInfo));
+        this.element.appendChild(this.createButtonSet(gateInfo, "tbAdvanced"));
 
         // Create and add the mode label
         this.modeLabel = document.createElement('span');
@@ -113,9 +117,9 @@ export class Toolbar {
 
     setModeLabel(text: string): void { this.modeLabel.textContent = text; }
 
-    private createIconButtonForClass(icon: string, cls: string): HTMLElement {
+    private createIconButtonForClass(icon: string, cls: string, extraClass?: string): HTMLElement {
         const app = CirSim.theApp;
-        return this.createIconButton(icon, app.getLabelTextForClass(cls) ?? cls, new MyCommand("main", cls));
+        return this.createIconButton(icon, app.getLabelTextForClass(cls) ?? cls, new MyCommand("main", cls), extraClass);
     }
 
     private createIconButton(iconClass: string, tooltip: string, command: MyCommand,
@@ -292,10 +296,11 @@ export class Toolbar {
     }
 
     // New method for creating variant buttons
-    private createButtonSet(info: string[]): HTMLElement {
+    private createButtonSet(info: string[], extraClass?: string): HTMLElement {
         const mainCommand = new MyCommand("main", info[1]);
         const app = CirSim.theApp;
-        const iconLabel = this.createIconButton(info[0], app.getLabelTextForClass(info[1]) ?? info[1], mainCommand);
+        const iconLabel = this.createIconButton(info[0], app.getLabelTextForClass(info[1]) ?? info[1], mainCommand,
+                                                extraClass);
 
         const paletteContainer = document.createElement('div');
         paletteContainer.style.display = 'none';

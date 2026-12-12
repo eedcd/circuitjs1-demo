@@ -143,6 +143,31 @@ function repositionSubmenus(): void {
         placeSubmenu(li as HTMLElement);
 }
 
+// The phone layout expands a submenu inline, below the row that was tapped, inside a panel
+// that only shows a handful of rows at a time.  A third level therefore opened below the
+// bottom edge and looked like nothing had happened at all.  Bring it into view once the tap
+// that opened it has been delivered: scrolling during touchstart would slide the rows out
+// from under the finger before the click that follows, and the click would land on whichever
+// row moved into place.
+function revealOnPhone(li: HTMLElement): void {
+    const sub = li.querySelector(':scope > .menuDropdown') as HTMLElement | null;
+    if (sub == null || getComputedStyle(sub).position !== 'static')
+        return;
+    window.setTimeout(() => {
+        if (!li.classList.contains('open'))
+            return;
+        const panel = li.closest('td.gwt-MenuItem > .menuDropdown') as HTMLElement | null;
+        if (panel == null)
+            return;
+        const pr = panel.getBoundingClientRect();
+        const sr = sub.getBoundingClientRect();
+        if (sr.top >= pr.top && sr.bottom <= pr.bottom)
+            return;
+        // leave a row of context above, so the submenu doesn't read as a fresh menu
+        panel.scrollTop += sr.top - pr.top - 28;
+    }, 180);
+}
+
 function closeAllMenus(): void {
     document.querySelectorAll('.gwt-MenuItem.open, .topMenuItem.open, li.hasSubmenu.open').forEach(el => el.classList.remove('open'));
 }
@@ -255,6 +280,7 @@ export class Menu {
             // placed after the class lands: the submenu is display:none until then, so it has
             // no size to measure while it is shut
             placeSubmenu(li);
+            revealOnPhone(li);
         };
         li.addEventListener('mouseover', e => { e.stopPropagation(); openThis(); });
         // stopPropagation here (and on the click below) keeps the document-level "tap
