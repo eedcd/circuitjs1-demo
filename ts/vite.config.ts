@@ -161,7 +161,16 @@ export default defineConfig({
         // the KiCad and SPICE exporters, ZipWriter, and the element classes
         // registerElements.ts loads lazily.
         codeSplitting: {
-          groups: [{ name: startupChunk() }],
+          groups: [
+            // The generated KiCad symbol table is ~500 kB of library
+            // definitions that only the KiCad exporter reads, so it gets its
+            // own chunk: the exporter's own code stays small and cacheable,
+            // and neither chunk trips the size warning.
+            { name: 'kicad-symbols', test: /[\\/]KicadSymbols\.ts$/ },
+            // name is a function here, so give the group a label the bundler
+            // timing report can show.
+            { name: startupChunk(), debugName: 'circuitjs-startup' },
+          ],
         },
         // Several element classes look up their own class name at runtime
         // (CircuitElm.getClassName() uses this.constructor.name) to resolve
@@ -170,9 +179,14 @@ export default defineConfig({
           mangle: {
             keepNames: { class: true, function: true }
           }
-        }
+        },
       }
-    }
+    },
+    // The only chunk over Vite's 500 kB default is kicad-symbols, the
+    // generated KiCad library table: ~500 kB of symbol definitions that gzip
+    // to ~27 kB and are only fetched when the user exports to KiCad.
+    // Splitting it further would just add requests for a data table.
+    chunkSizeWarningLimit: 600,
   },
   test: {
     // Several digital-optimization regression tests run real circuits out
