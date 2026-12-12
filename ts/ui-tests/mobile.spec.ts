@@ -1,5 +1,5 @@
-// The phone arrangement: the sidebar hides behind a tab, the toolbar scrolls sideways, menus
-// take the full width, and every popup has to stay inside the screen.
+// The phone arrangement: the sidebar hides behind a tab, the toolbar holds only the editing
+// actions, menus take the full width, and every popup has to stay inside the screen.
 import { test, expect } from "./fixtures";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -72,38 +72,22 @@ test("touching the canvas closes the drawer and the menu", async ({ sim, page })
     expect(await page.evaluate(() => (document.getElementById("trigger") as HTMLInputElement).checked)).toBe(false);
 });
 
-test("the toolbar scrolls sideways instead of clipping its icons", async ({ sim, page }) => {
+test("the toolbar fits the screen instead of scrolling sideways", async ({ sim, page }) => {
     const strip = await page.evaluate(() => {
         const tb = document.querySelector(".mainToolbar")!;
-        return { scrollWidth: tb.scrollWidth, clientWidth: tb.clientWidth, overflowX: getComputedStyle(tb).overflowX };
+        const icons = [...tb.querySelectorAll(".tbIcon")].filter((e) => getComputedStyle(e).display !== "none");
+        return { scrollWidth: tb.scrollWidth, clientWidth: tb.clientWidth, overflowX: getComputedStyle(tb).overflowX,
+                 count: icons.length,
+                 clipped: icons.filter((e) => e.getBoundingClientRect().right > innerWidth).length };
     });
-    expect(strip.scrollWidth).toBeGreaterThan(strip.clientWidth);
+    // the phone strip no longer has anything to scroll to, so nothing is cut off either
+    expect(strip.count).toBe(7);
+    expect(strip.scrollWidth).toBeLessThanOrEqual(strip.clientWidth);
+    expect(strip.clipped).toBe(0);
+    // it still pans if a narrower screen ever overflows it
     expect(strip.overflowX).toBe("auto");
-
-    // the rightmost button that opens a variant palette can be reached by scrolling, and its
-    // palette stays on screen (the strip also holds icons the phone layout hides, and the
-    // very last one has no palette at all, so pick the last one that has one)
-    await page.evaluate(() => { document.querySelector(".mainToolbar")!.scrollLeft = 99999; });
-    const last = await page.evaluate(() => {
-        const icons = [...document.querySelectorAll(".mainToolbar .tbIcon")]
-            .filter((e) => getComputedStyle(e).display !== "none")
-            .filter((e) => (e as HTMLElement).title === "Add Voltage Source (2-terminal)");
-        const r = icons[icons.length - 1].getBoundingClientRect();
-        return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
-    });
-    await page.touchscreen.tap(last.x, last.y);
-    await page.waitForTimeout(400);
-    const palette = await page.evaluate(() => {
-        const pc = [...document.querySelectorAll(".palette-container")]
-            .find(e => (e as HTMLElement).style.display !== "none");
-        if (pc == null) return null;
-        const r = pc.getBoundingClientRect();
-        return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom),
-                 vw: innerWidth, vh: innerHeight };
-    });
-    expect(palette).not.toBeNull();
-    expect(palette!.left).toBeGreaterThanOrEqual(0);
-    expect(palette!.right).toBeLessThanOrEqual(palette!.vw);
+    // and the parts are still within reach, from the dial over the canvas
+    expect(await page.locator(".partPuck").count()).toBe(1);
 });
 
 test("a menu dropdown fills the screen and scrolls", async ({ sim, page }) => {
@@ -326,31 +310,63 @@ test("a lone tap still opens the editor, just after the double-tap window", asyn
     expect(await page.evaluate(() => document.querySelector("dialog.circuitDialog[open]") != null)).toBe(true);
 });
 
-// Two groups of the strip are desktop shortcuts: the zoom buttons (a phone pinches) and the
-// advanced parts at the right end (they are in the Draw menu and the parts dial).  A phone
-// strip that still carried them was a long sideways scroll for a handful of parts.
-test("the shortcut groups are not in the phone toolbar", async ({ sim, page }) => {
+// The whole strip is a desktop shortcut bar: the zoom buttons (a phone pinches), the part
+// icons (they are in the Draw menu, the component search and the parts dial) and the
+// advanced parts at the right end.  A phone strip that carried them was a long sideways
+// scroll for a handful of parts, so what is left is the editing actions alone.
+test("the phone toolbar holds only the editing actions", async ({ sim, page }) => {
     const shown = await page.evaluate(() => {
         const bar = document.querySelector(".mainToolbar") as HTMLElement;
         return Array.from(bar.children)
             .filter((c) => getComputedStyle(c).display !== "none")
             .map((c) => (c as HTMLElement).title || "");
     });
+    expect(shown).toEqual(["Undo", "Redo", "Cut", "Copy", "Paste", "Duplicate", "Find Component/Command..."]);
     for (const gone of ["Zoom In", "Zoom Out", "Zoom 100%",
+                        "Add Wire", "Add Resistor", "Add Ground", "Add Capacitor", "Add Inductor",
+                        "Add Diode", "Add Voltage Source (2-terminal)", "Add Voltage Source (1-terminal)",
                         "Add Switch", "Add Op Amp (ideal, - on top)", "Add Transistor (bipolar, NPN)",
                         "Add MOSFET (N-Channel)", "Add Inverter", "Add AND Gate"])
         expect(shown).not.toContain(gone);
-    // and what is left starts with the editing group and keeps the everyday parts
-    expect(shown[0]).toBe("Undo");
-    expect(shown).toContain("Add Wire");
-    expect(shown).toContain("Add Resistor");
-    expect(shown).toContain("Add Voltage Source (2-terminal)");
-    // the strip is much shorter than before, but it still scrolls rather than clips
-    const strip = await page.evaluate(() => {
-        const bar = document.querySelector(".mainToolbar") as HTMLElement;
-        return { sw: bar.scrollWidth, cw: bar.clientWidth };
+    // no leftover divider, and no clipped mode label at the right edge
+    const leftovers = await page.evaluate(() => {
+        const visible = (sel: string) => [...document.querySelectorAll(sel)]
+            .filter((e) => getComputedStyle(e).display !== "none").length;
+        return { separators: visible(".mainToolbar .tbSeparator"), modeLabels: visible(".tbModeLabel") };
     });
-    expect(strip.sw).toBeGreaterThanOrEqual(strip.cw);
+    expect(leftovers).toEqual({ separators: 0, modeLabels: 0 });
+});
+
+// The variant palettes (capacitor, voltage source, switch, gates) are desktop-only now, but a
+// narrow window still has them, and a palette opened near the right edge used to hang off it.
+test.describe("on a narrow desktop window", () => {
+    test.use({ viewport: { width: 620, height: 800 }, hasTouch: false, isMobile: false });
+
+    test("the rightmost variant palette stays on screen", async ({ sim, page }) => {
+        await page.evaluate(() => { document.querySelector(".mainToolbar")!.scrollLeft = 99999; });
+        const last = await page.evaluate(() => {
+            const icons = [...document.querySelectorAll(".mainToolbar .tbIcon")]
+                .filter((e) => getComputedStyle(e).display !== "none");
+            const r = icons[icons.length - 1].getBoundingClientRect();
+            return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2),
+                     title: (icons[icons.length - 1] as HTMLElement).title };
+        });
+        expect(last.title).toBe("Add AND Gate");
+        await page.mouse.move(last.x, last.y);
+        await page.waitForTimeout(400);
+        const palette = await page.evaluate(() => {
+            const pc = [...document.querySelectorAll(".palette-container")]
+                .find(e => (e as HTMLElement).style.display !== "none");
+            if (pc == null) return null;
+            const r = pc.getBoundingClientRect();
+            return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom),
+                     vw: innerWidth, vh: innerHeight };
+        });
+        expect(palette).not.toBeNull();
+        expect(palette!.left).toBeGreaterThanOrEqual(0);
+        expect(palette!.right).toBeLessThanOrEqual(palette!.vw);
+        expect(palette!.bottom).toBeLessThanOrEqual(palette!.vh);
+    });
 });
 
 // A phone has no keyboard, so the shortcut hints only squeezed the labels of a narrow panel.

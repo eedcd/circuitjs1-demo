@@ -1436,16 +1436,20 @@ dialog.circuitDialog button:disabled {
     transition: opacity .1s linear;
 }
 
-/* Two groups of the icon strip are desktop shortcuts.  A phone pinches to zoom, and it
-   reaches the advanced parts (switch, op-amp, transistor, MOSFET, gates) through the Draw
-   menu or the parts dial -- so both groups, and the dividers that introduce them, are
-   dropped here.  What is left is the editing group and the handful of parts a beginner
-   reaches for, which then fit on the first screenful instead of a long sideways scroll. */
+/* The icon strip is a desktop shortcut bar.  A phone pinches to zoom, and it inserts parts
+   from the Draw menu, the component search or the parts dial -- so the zoom group, the part
+   icons and the advanced parts, with the dividers that introduce them, are all dropped
+   here.  What is left is the editing group, which fits on a phone screen instead of asking
+   for a long sideways scroll.  The mode label goes too: it only ever repeats what a mouse
+   hover says, and on a touch screen the synthesized hover lights it up and never clears it. */
 @media only screen and (max-width: 600px), (pointer: coarse) and (max-height: 520px) {
     .tbShortcut,
     .tbShortcutSeparator,
+    .tbPart,
+    .tbPartSeparator,
     .tbAdvanced,
-    .tbAdvancedSeparator {
+    .tbAdvancedSeparator,
+    .tbModeLabel {
         display: none;
     }
 }

@@ -55,32 +55,35 @@ export class Toolbar {
         this.element.appendChild(this.createIconButton("search", "Find Component/Command...", new MyCommand("edit", "search")));
 
         // The zoom group and the divider that introduces it are desktop shortcuts: a phone
-        // pinches to zoom and has no room for three more icons in a strip that already has to
-        // scroll, so style.css hides both in the phone arrangement.
+        // pinches to zoom and has no room for three more icons next to the editing actions,
+        // so style.css hides both in the phone arrangement.
         this.element.appendChild(this.createSeparator("tbShortcutSeparator"));
 
         this.element.appendChild(this.createIconButton("zoom-11", "Zoom 100%", new MyCommand("zoom", "zoom100"), "tbShortcut"));
         this.element.appendChild(this.createIconButton("zoom-in", "Zoom In", new MyCommand("zoom", "zoomin"), "tbShortcut"));
         this.element.appendChild(this.createIconButton("zoom-out", "Zoom Out", new MyCommand("zoom", "zoomout"), "tbShortcut"));
 
-        this.element.appendChild(this.createSeparator());
+        // The part-insertion shortcuts (wire, resistor, ground, capacitor, inductor, diode,
+        // the two voltage sources, the +5V rail) are shortcuts too: a phone inserts parts
+        // from the Draw menu, the component search or the parts dial, so style.css drops the
+        // whole group there and the strip is left with the editing actions alone.
+        this.element.appendChild(this.createSeparator("tbPartSeparator"));
 
-        this.element.appendChild(this.createIconButtonForClass(this.wireIcon, "WireElm"));
-        this.resistorButton = this.createIconButtonForClass(this.resistorIcon, "ResistorElm");
+        this.element.appendChild(this.createIconButtonForClass(this.wireIcon, "WireElm", "tbPart"));
+        this.resistorButton = this.createIconButtonForClass(this.resistorIcon, "ResistorElm", "tbPart");
         this.element.appendChild(this.resistorButton);
-        this.element.appendChild(this.createIconButtonForClass(this.groundIcon, "GroundElm"));
+        this.element.appendChild(this.createIconButtonForClass(this.groundIcon, "GroundElm", "tbPart"));
         const capacitorInfo = [this.capacitorIcon, "CapacitorElm", this.polarCapacitorIcon, "PolarCapacitorElm"];
-        this.element.appendChild(this.createButtonSet(capacitorInfo));
-        this.element.appendChild(this.createIconButtonForClass(this.inductIcon, "InductorElm"));
-        this.element.appendChild(this.createIconButtonForClass(this.diodeIcon, "DiodeElm"));
+        this.element.appendChild(this.createButtonSet(capacitorInfo, "tbPart"));
+        this.element.appendChild(this.createIconButtonForClass(this.inductIcon, "InductorElm", "tbPart"));
+        this.element.appendChild(this.createIconButtonForClass(this.diodeIcon, "DiodeElm", "tbPart"));
         const srcInfo = [this.voltage2Icon, "DCVoltageElm", this.acSrcIcon, "ACVoltageElm"];
-        this.element.appendChild(this.createButtonSet(srcInfo));
-        this.element.appendChild(this.createIconButtonForClass(this.railIcon, "RailElm"));
+        this.element.appendChild(this.createButtonSet(srcInfo, "tbPart"));
+        this.element.appendChild(this.createIconButtonForClass(this.railIcon, "RailElm", "tbPart"));
 
         // The advanced parts at the right end of the strip (switch, op-amp, transistor,
-        // MOSFET, inverter, gates) are quick-access shortcuts too: a phone scrolls through
-        // the strip one icon at a time and reaches them from the Draw menu or the parts
-        // drawer instead, so style.css drops the whole group there.
+        // MOSFET, inverter, gates) are quick-access shortcuts too: a phone reaches them from
+        // the Draw menu or the parts dial instead, so style.css drops the whole group there.
         this.element.appendChild(this.createSeparator("tbAdvancedSeparator"));
 
         const switchInfo = [this.switchIcon, "SwitchElm", this.spdtIcon, "Switch2Elm", this.aswitch1Icon, "AnalogSwitchElm",
