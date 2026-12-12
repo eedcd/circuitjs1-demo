@@ -1,5 +1,6 @@
 /*
     Copyright (C) Paul Falstad and Iain Sharp
+    Copyright (C) eedcd (this file was written for the TypeScript port)
 
     This file is part of CircuitJS1.
 

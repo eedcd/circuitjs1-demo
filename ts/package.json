@@ -12,9 +12,13 @@
     "test:ui": "playwright test"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "author": "eedcd",
+  "contributors": [
+    "Paul Falstad",
+    "Iain Sharp"
+  ],
+  "license": "GPL-2.0-or-later",
+  "description": "Electronic circuit simulator in the browser",
   "devDependencies": {
     "@playwright/test": "1.65",
     "@types/node": "^26.6.2",
