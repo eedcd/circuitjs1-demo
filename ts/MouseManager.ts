@@ -43,6 +43,11 @@ export class MouseManager {
     static readonly MODE_DRAG_REROUTE  = 8;
     static readonly MODE_SELECT_POSTS  = 9;
 
+    // How long a tap on an element waits before it opens the properties editor, so that a
+    // second tap in the same spot can still mean "delete".  Must stay under the 300ms the
+    // double-tap test in doTouchHandlers uses, and long enough for a deliberate second tap.
+    static readonly TOUCH_EDIT_DELAY = 280;
+
     static readonly POSTGRABSQ     = 25;
     static readonly MINPOSTGRABSIZE = 256;
 
@@ -70,6 +75,10 @@ export class MouseManager {
     // opened the context menu, a double tap opened the editor, or two fingers pinched), so
     // the synthetic mouseup that ends the gesture must not also open the element editor
     private touchTapHandled = false;
+    // The properties editor a tap would open, waiting out the double-tap window.  On a phone
+    // the editor covers the part it describes, so opening it on the first tap meant the second
+    // tap of a double tap landed on the dialog and the delete never happened.
+    private pendingTouchEdit: { elm: CircuitElm, timer: number } | null = null;
     mouseDownScreenY: number = 0;
     zoomTime: number = 0;
     mouseCursorX: number = -1;
@@ -185,6 +194,9 @@ export class MouseManager {
 	cv.addEventListener("touchstart", (e: TouchEvent) => {
 	    clearTimeout(tmout);
 	    this.touchTapHandled = false;
+	    // a new touch is either the second half of a double tap or a fresh gesture: either
+	    // way the editor the previous tap was waiting to open must not appear mid-gesture
+	    this.cancelPendingTouchEdit();
 	    e.preventDefault();
 	    this.closeMobilePanels();
 
@@ -288,7 +300,32 @@ export class MouseManager {
     }
 
     private longPress(): void {
+	this.cancelPendingTouchEdit();
 	this.doPopupMenu();
+    }
+
+    // A phone has no right-click, so a tap on an element opens its properties -- but a tap is
+    // also the first half of the double tap that deletes, and the editor it opens covers the
+    // element.  Waiting out the double-tap window first means the second tap still reaches the
+    // part, and a lone tap still gets its editor, just a moment later.
+    private deferTouchEdit(elm: CircuitElm): void {
+	this.cancelPendingTouchEdit();
+	const timer = window.setTimeout(() => {
+	    this.pendingTouchEdit = null;
+	    // the part may be gone (deleted, or undone away) and another dialog may have opened
+	    // in the meantime; neither should be followed by a stale editor
+	    if (this.ui.elmList.indexOf(elm) < 0 || CirSim.editDialog != null || this.ui.isReadOnly())
+		return;
+	    this.sim.commands.doEdit(elm);
+	}, MouseManager.TOUCH_EDIT_DELAY);
+	this.pendingTouchEdit = { elm, timer };
+    }
+
+    private cancelPendingTouchEdit(): void {
+	if (this.pendingTouchEdit != null) {
+	    window.clearTimeout(this.pendingTouchEdit.timer);
+	    this.pendingTouchEdit = null;
+	}
     }
 
     // On a phone the component drawer and the menu list slide over the canvas.  Touching the
@@ -1198,6 +1235,7 @@ export class MouseManager {
 
     // a double tap deletes exactly the element it landed on, not whatever else is selected
     private deleteTappedElm(elm: CircuitElm): void {
+	this.cancelPendingTouchEdit();
 	if (CirSim.editDialog != null && CirSim.editDialog.elm === elm)
 	    CirSim.editDialog.closeDialog();
 	this.clearSelection();
@@ -1723,9 +1761,12 @@ export class MouseManager {
 	    // (clicking the element whose properties are already showing dismisses them)
 	    if (CirSim.editDialog != null && CirSim.editDialog.elm === clickedElm)
 		CirSim.editDialog.closeDialog();
-	    else if (clickedElm.hasProperties())
-		this.sim.commands.doEdit(clickedElm);
-	    else if (CirSim.editDialog != null)
+	    else if (clickedElm.hasProperties()) {
+		if ((e as any).fromTouch)
+		    this.deferTouchEdit(clickedElm);
+		else
+		    this.sim.commands.doEdit(clickedElm);
+	    } else if (CirSim.editDialog != null)
 		CirSim.editDialog.closeDialog();
 	} else if (clickedEmpty && CirSim.editDialog != null) {
 	    CirSim.editDialog.closeDialog();

@@ -283,3 +283,58 @@ test("taps on two different spots in quick succession do not delete anything", a
     await page.waitForTimeout(300);
     expect(await count()).toBe(1);
 });
+
+// The editor covers the part it describes on a phone, so opening it on the first tap meant
+// the second tap of a double tap landed on the dialog instead of the element.  It waits out
+// the double-tap window now, and the double tap reaches the part again.
+test("the editor waits, so a quick double tap still deletes", async ({ sim, page }) => {
+    await sim.draw("r", 96, 96, 192, 96);
+    await page.keyboard.press("Escape");
+    const box = (await sim.canvas.boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    const tap = async () => {
+        await cdp.send("Input.dispatchTouchEvent",
+            { type: "touchStart", touchPoints: [{ x: box.x + 144, y: box.y + 96 }] });
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    const open = () => page.evaluate(() => document.querySelector("dialog.circuitDialog[open]") != null);
+    const count = () => page.evaluate(() => (window as any).__app.elmList.length);
+
+    await tap();
+    // the first tap alone must not have covered the element yet
+    await page.waitForTimeout(80);
+    expect(await open()).toBe(false);
+    await tap();
+    await page.waitForTimeout(600);
+    expect(await count()).toBe(0);
+    expect(await open()).toBe(false);
+});
+
+test("a lone tap still opens the editor, just after the double-tap window", async ({ sim, page }) => {
+    await sim.draw("r", 96, 96, 192, 96);
+    await page.keyboard.press("Escape");
+    const box = (await sim.canvas.boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent",
+        { type: "touchStart", touchPoints: [{ x: box.x + 144, y: box.y + 96 }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(900);
+    expect(await page.evaluate(() => document.querySelector("dialog.circuitDialog[open]") != null)).toBe(true);
+});
+
+// The zoom buttons and the divider in front of them are desktop shortcuts: a phone pinches,
+// and the icon strip is already wider than the screen.
+test("the zoom shortcuts are not in the phone toolbar", async ({ sim, page }) => {
+    const shown = await page.evaluate(() => {
+        const bar = document.querySelector(".mainToolbar") as HTMLElement;
+        return Array.from(bar.children)
+            .filter((c) => getComputedStyle(c).display !== "none")
+            .map((c) => (c as HTMLElement).title || "");
+    });
+    expect(shown).not.toContain("Zoom In");
+    expect(shown).not.toContain("Zoom Out");
+    expect(shown).not.toContain("Zoom 100%");
+    // and what is left still starts with the editing group
+    expect(shown[0]).toBe("Undo");
+    expect(shown).toContain("Add Resistor");
+});
