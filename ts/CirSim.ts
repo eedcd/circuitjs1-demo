@@ -209,11 +209,26 @@ export class CirSim {
         const { SimulationManager, UIManager, ImageExporter, CommandManager, CircuitLoader,
                 registerElements, registerLastElements } = m;
 
-        // set viewport meta for CSS media queries
-        const meta = document.createElement('meta');
-        meta.name = 'viewport';
-        meta.content = 'width=device-width';
-        document.head.appendChild(meta);
+        // The viewport meta is what makes the CSS media queries fire on a phone: without it a
+        // narrow screen gets a zoomed-out desktop page.  viewport-fit=cover lets the layout
+        // reach under the notch/home indicator (style.css then keeps content inside the safe
+        // area with env(safe-area-inset-*)); initial-scale=1 keeps the page from starting out
+        // zoomed.  Zooming stays allowed on purpose.  circuitjs.html already carries the tag so
+        // the very first paint is right; this only fills it in for the Electron shell.
+        if (document.head.querySelector('meta[name="viewport"]') == null) {
+            const meta = document.createElement('meta');
+            meta.name = 'viewport';
+            meta.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
+            document.head.appendChild(meta);
+        }
+
+        // the browser chrome colour should match the app, not the page background
+        if (document.head.querySelector('meta[name="theme-color"]') == null) {
+            const themeMeta = document.createElement('meta');
+            themeMeta.name = 'theme-color';
+            themeMeta.content = '#10151b';
+            document.head.appendChild(themeMeta);
+        }
 
         let running = true;
 

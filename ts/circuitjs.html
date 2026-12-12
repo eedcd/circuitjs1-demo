@@ -2,14 +2,18 @@
 <html>
 <head>
   <meta charset="UTF-8">
+  <!-- Set here as well as in CirSim.init(): the layout must be the device width from the
+       very first paint, before the script has run, or a phone shows the page zoomed out. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>CircuitJS</title>
   <link rel="manifest" href="/circuit/manifest.json">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="circuitjs/font/fontello.css">
 </head>
 <body>
-  <!-- Include the next line to allow support for dropbox import/export. You will need your own app key. -->
-  <script type="text/javascript" src="https://www.dropbox.com/static/api/2/dropins.js" id="dropboxjs" data-app-key="ckfvh1twq97lcgc"></script>
   <script type="module" src="/main.ts"></script>
 </body>
 </html>

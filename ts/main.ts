@@ -36,6 +36,9 @@ HookRegistry.createJSInterface = (app: any) => new JSInterface(app);
 // loadLocale() launches the sim after determining the language (see circuitjs1.java)
 await Locale.load();
 
+// localized window title until a circuit sets its own
+document.title = Locale.LS(CirSim.baseTitle);
+
 // Registered only in production builds so dev mode doesn't log a 404 for a
 // service-worker.js that dist.sh generates as a deploy-time step (see
 // ts/service-worker.template.js). 'service-worker.js' is deliberately a
