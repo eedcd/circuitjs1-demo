@@ -1331,7 +1331,7 @@
 "Sample Length (s)"="Tamanho da Amostra (s)"
 "Save Across Sessions"="Salvar Múltiplas Sessões"
 "Scale Factor"="Fator de Escala"
-"Selection Color"=Seleção de Cor"
+"Selection Color"="Seleção de Cor"
 "Sequence"="Sequência"
 "Show Box"="Mostrar Caixa"
 "Show Extended Info"="Mostrar Mais Informações"

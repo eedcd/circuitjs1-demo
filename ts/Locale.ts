@@ -26,6 +26,13 @@ export class Locale {
 
     static localizationMap: Map<string, string> = new Map();
 
+    // The ohm sign has two Unicode spellings: OHM SIGN (U+2126) and GREEK CAPITAL
+    // LETTER OMEGA (U+03A9).  Element code and the catalogs do not agree on which to
+    // use, so a label like "Gyration Resistance (Ω)" missed its translation.
+    private static normalizeKey(s: string): string {
+        return s.indexOf('Ω') < 0 ? s : s.replace(/Ω/g, 'Ω');
+    }
+
     static LS(s: string): string {
         if (s == null)
             return s;
@@ -33,7 +40,7 @@ export class Locale {
         if (s.length === 0)
             return s;
 
-        const sm = Locale.localizationMap.get(s);
+        const sm = Locale.localizationMap.get(s) ?? Locale.localizationMap.get(Locale.normalizeKey(s));
         if (sm != null)
             return sm;
 
@@ -58,7 +65,7 @@ export class Locale {
     static lookup(s: string): string | null {
         if (s == null || s.length === 0)
             return null;
-        const sm = Locale.localizationMap.get(s);
+        const sm = Locale.localizationMap.get(s) ?? Locale.localizationMap.get(Locale.normalizeKey(s));
         return (sm != null) ? sm : null;
     }
 
@@ -151,6 +158,10 @@ export class Locale {
             const str1 = line.substring(1, q2);
             const str2 = line.substring(q2 + 3, line.length - 1);
             localizationMap.set(str1, str2);
+            // also index the ohm-normalised spelling, so either form of the key resolves
+            const norm = Locale.normalizeKey(str1);
+            if (norm !== str1 && !localizationMap.has(norm))
+                localizationMap.set(norm, str2);
         }
         return localizationMap;
     }

@@ -19,6 +19,7 @@
 
 import { Checkbox } from "./Checkbox";
 import { Choice } from "./Choice";
+import { Locale } from "./Locale";
 
 export class EditInfo {
     name: string = "";
@@ -112,6 +113,6 @@ export class EditInfo {
     }
 
     static makeLink(file: string, text: string): string {
-        return `<a href="${file}" target="_blank">${text}</a>`;
+        return `<a href="${file}" target="_blank">${Locale.LS(text)}</a>`;
     }
 }

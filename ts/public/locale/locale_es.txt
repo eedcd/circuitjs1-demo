@@ -597,7 +597,7 @@
 "LED array"="matriz de LEDs"
 "LED"="LED"
 "LM137000 Gain Oddity"="LM137000 Gain Oddity"
-"LRC Circuit"="Circuito RLC
+"LRC Circuit"="Circuito RLC"
 "Label"="Etiqueta"
 "Label"="Etiqueta"
 "Lambda Diode Oscillator"="Oscilador a Diodo lambda"
@@ -1128,7 +1128,6 @@
 "length = "="longitud = "
 "linear"="linear"
 "load data"="cargar datos"
-"loadC="carga eléccrica"
 "logic input"="entrada lógica"
 "logic output"="salida lógica"
 "low "="low "

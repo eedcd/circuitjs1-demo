@@ -762,7 +762,7 @@
 "Clk"="Clk"
 "closed"="chiuso"
 "coil I = "="I avvolgimento"
-"coil Vd = "=Vd avvolgimento"
+"coil Vd = "="Vd avvolgimento"
 "Coil Voltage"="Tensione di Avvolgimento"
 "Counter"="Contatore"
 "current source"="generatore di corrente"

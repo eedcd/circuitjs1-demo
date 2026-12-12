@@ -345,7 +345,7 @@
 "Phase Comparator Internals"="Fasekomparator indre dele"
 "Phase Offset (degrees)"="Faseforskydning (grader)"
 "Phase-Locked Loops"="Faselåste loops"
-"Phase-Sequence Network"=" "	Fasesekvensnetværk
+"Phase-Sequence Network"="Fasesekvensnetværk"
 "Phase-Shift Oscillator"="Faseskiftsoscillator"
 "Potentiometer Divider"="Potentiometerdeler"
 "Power Brightness"="Effekt lysstyrke"

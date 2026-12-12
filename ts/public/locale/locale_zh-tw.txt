@@ -29,8 +29,6 @@
 "Note the difference in gain by a factor of approx. 2 between the switch settings."="注意開關組之間的增益差約為2倍。"
 "Switch in upper position - normal configuration for LM13700"="開關上切—LM13700一般組態"
 "Switch in lower position - configuration used on LM13700 data sheet"="開關下切—LM13700 Datasheet 中的組態"
-"<a href="customlogic.html" target="_blank">Definition</a>"="<a href="customlogic.html" target="_blank">定義</a>"
-"<a href="customfunction.html" target="_blank">Output Function</a>"="<a href="customfunction.html" target="_blank">輸出函數</a>"
 "CCCS~"="CCCS~"
 "CCII+~"="CCII+~"
 "CCII-~"="CCII-~"
@@ -1155,7 +1153,7 @@
 "Save as Image"="匯出圖片"
 "Export as Local File"="匯出本機檔案"
 "File Error Response"="檔案錯誤回報"
-"Forward Current Emission Coefficient (NF)"="Forward Current Emission Coefficient (NF)"=
+"Forward Current Emission Coefficient (NF)"="Forward Current Emission Coefficient (NF)"
 "Forward Early Voltage (VAF)"="Forward Early Voltage (VAF)"
 "Forward Voltage"="順向電壓"
 "Friction coefficient (Nms/rad)"="Friction coefficient (Nms/rad)"
@@ -1203,7 +1201,7 @@
 "Pulse width"="脈波寬度"
 "Reset Position"="重設位移"
 "Reverse Beta (BR)"="Reverse Beta (BR)"
-"Reverse Current Emission Coefficient (NR)"="Reverse Current Emission Coefficient (NR)"=
+"Reverse Current Emission Coefficient (NR)"="Reverse Current Emission Coefficient (NR)"
 "Reverse Early Voltage (VAR)"="Reverse Early Voltage (VAR)"
 "Rossler"="Rossler"
 "Save"="儲存"

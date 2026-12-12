@@ -25,6 +25,7 @@ import { CustomLogicModel } from "./CustomLogicModel";
 import { Scrollbar } from "./UIManager";
 import { CircuitXMLDeserializer } from "./CircuitXMLDeserializer";
 import { CircuitXMLSerializer } from "./CircuitXMLSerializer";
+import { Locale } from "./Locale";
 import { parseIntStrict, parseFloatStrict } from "./NumberParse";
 
 export class Adjustable {
@@ -136,7 +137,7 @@ export class Adjustable {
 
     createSliderWithValue(sim: CirSim, value: number): void {
         const lbl = document.createElement("label");
-        lbl.textContent = this.sliderText;
+        lbl.textContent = Locale.LS(this.sliderText);
         lbl.classList.add("topSpace");
         this.label = lbl;
         sim.addWidgetToVerticalPanel(lbl);
