@@ -86,6 +86,9 @@ jobs:
             echo "circuitjs/setuplist.txt"
           } | sed "s/.*/  '&',/" > shelllist.txt
           find circuitjs -type f ! -name '.*' -print | sed "s/.*/  '&',/" > filelist.txt
+          # The cache name has to change on every deploy: the fetch handler is
+          # cache-first, so a fixed name would keep serving the previous build's bundle
+          # out of the cache no matter what was published.  The commit sha makes it unique.
           # the template is checked out with CRLF on Windows; strip it so the placeholder
           # lines match exactly
           tr -d '\r' < ../ts/service-worker.template.js |
@@ -93,7 +96,7 @@ jobs:
               $0=="SHELL_FILES_GO_HERE" { while ((getline l < s) > 0) print l; close(s); next }
               $0=="FILE_LIST_GOES_HERE"  { while ((getline l < f) > 0) print l; close(f); next }
               { print }
-            ' | sed "s/VERSION_PLACEHOLDER/demo/" > service-worker.js
+            ' | sed "s/VERSION_PLACEHOLDER/${{ github.sha }}/" > service-worker.js
           rm -f shelllist.txt filelist.txt
           head -4 service-worker.js
           ls | head -20
