@@ -568,14 +568,27 @@ function relayCoilPart(e: any, timeStep: number): ChipPart {
 // on a 1F capacitor charged by the power over the filament's warming capacity and leaking
 // heat over its cooling one
 function lampPart(e: any): ChipPart {
-    const nomR = e.nom_v * e.nom_v / e.nom_pow, room = e.roomTemp;
-    const cap = 1.57e-4 * e.nom_pow, capw = cap * e.warmTime / .4, capc = cap * e.coolTime / .4, cr = 2600 / e.nom_pow;
-    const tp = `min(max(V(dt)+${num(room)},200),5390)`;
-    const r = `(${num(nomR)}*(1.26104-4.90662*sqrt(17.1839/${tp}-0.00318794)-7.8569/(${tp}-187.56)))`;
+    // the lamp's resistance is the one it has while it is lit, so the curve is scaled to be 1
+    // at the temperature it reaches on its rated voltage
+    const room = e.roomTemp, nomR = e.nom_r;
+    const curveAt = (t: number) =>
+        1.26104 - 4.90662 * Math.sqrt(17.1839 / t - 0.00318794) - 7.8569 / (t - 187.56);
+    const fRated = curveAt(room + 2600);
+    const tp = `min(max(V(dt)+${num(room)},300),5300)`;
+    const r = `(${num(nomR / fRated)}*(1.26104-4.90662*sqrt(17.1839/${tp}-0.00318794)-7.8569/(${tp}-187.56)))`;
+    // a single 0 time means the filament changes temperature at once and takes the other time
+    // as its heat capacity.  with neither time the simulator holds the filament at the
+    // temperature where its heat balances; a transient analysis can only approach that, so the
+    // export gets a 20 ms filament, short enough to look instant at any ordinary frequency and
+    // long enough to stay stable
+    const warm = (e.warmTime > 0) ? e.warmTime : (e.coolTime > 0) ? e.coolTime : .02;
+    const cool = (e.coolTime > 0) ? e.coolTime : (e.warmTime > 0) ? e.warmTime : .02;
+    const cap = e.getHeatCapacity();
+    const heat = `Bheat 0 dt I=V(a,b)*V(a,b)/${r}/${spiceValue(cap * warm / .4)}-V(dt)/${spiceValue(1.0205 * cool)}`;
     return { want: "LAMP", size: 1, pins: ["a", "b"], params: [["ic_dt", e.temp - room]],
-             desc: `lamp, ${num(e.nom_pow)}W at ${num(e.nom_v)}V`,
+             desc: `lamp, ${num(nomR)} ohms at ${num(e.nom_v)}V`,
              body: [`Blamp a b I=V(a,b)/${r}`,
-                    `Bheat 0 dt I=V(a,b)*V(a,b)/${r}/${spiceValue(capw)}-V(dt)/${spiceValue(capc * cr)}`,
+                    heat,
                     `Cdt dt 0 1 IC={ic_dt}`,
                     `Rdt dt 0 1t`] };
 }
