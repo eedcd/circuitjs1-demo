@@ -2,6 +2,17 @@
 
 To make a new one, create a text file with lines of the form "string"="translation".  See one of the existing locale files for an example.  Use [locale_template.txt](locale_template.txt) as a template, or see [all_strings.txt](all_strings.txt) for the current list of all strings.
 
+## Updating the string list
+
+Run these from this directory.  `all_strings.txt` is the list of translatable
+strings the app currently uses; `makemissing.sh` writes one `missing_<lang>.txt`
+per language with the strings that language has not translated yet.  The
+`missing_*.txt` files are build products, not sources: they are not committed,
+so regenerate them when you need them and read them in place.
+
+    python3 getstrings.py > all_strings.txt
+    ./makemissing.sh
+
 ## Search abbreviations
 
 Element labels are translated, so the component search already matches the

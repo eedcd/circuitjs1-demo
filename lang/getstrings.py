@@ -4,8 +4,8 @@ import re
 with open("ignorelist.txt") as stream:
   ignorelist = stream.read().splitlines()
 
-dir = "../src/com/lushprojects/circuitjs1/client"
-files = [fn for fn in os.listdir(dir) if fn.endswith(".java")]
+dir = "../ts"
+files = [fn for fn in os.listdir(dir) if fn.endswith(".ts")]
 
 output = []
 
@@ -92,7 +92,7 @@ for fn in files:
           break
         start = b+1
 
-with open("../src/com/lushprojects/circuitjs1/public/setuplist.txt") as stream:
+with open("../ts/public/setuplist.txt") as stream:
   content = stream.read().splitlines()
   for line in content:
     if line.startswith("+"):
@@ -102,7 +102,7 @@ with open("../src/com/lushprojects/circuitjs1/public/setuplist.txt") as stream:
       output.append(line[ix+1:])
 
 
-dir = "../src/com/lushprojects/circuitjs1/public/circuits"
+dir = "../ts/public/circuits"
 files = [fn for fn in os.listdir(dir) if fn.endswith(".txt")]
 
 for fn in files:
