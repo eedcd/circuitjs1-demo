@@ -2,21 +2,30 @@
   "name": "CircuitJS1",
   "short_name": "CircuitJS1",
   "start_url": "/circuit/circuitjs.html",
+  "scope": "/circuit/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#000000",
   "theme_color": "#2196f3",
   "description": "Circuit Simulator",
   "icons": [
     {
+      "src": "/circuit/icon128.png",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "/circuit/icon512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "/circuit/icon1024.png",
-      "sizes": "128x128",
-      "type": "image/png"
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
-
